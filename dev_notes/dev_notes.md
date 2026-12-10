@@ -1,12 +1,26 @@
-# developer notes — [game]
+# developer notes — Dragon Blaze Enhanced
 
 Everything needed to rebuild this project, understand why it is built this way, and keep it updated. Add to this file whenever a patch, tool or finding changes (see [Keeping these notes updated](#keeping-these-notes-updated)).
 
-## Current State (Build 0)
+## Current State (Build 1)
 
-**Build 0 = Template State.** On GitHub the repository is a generic template with placeholder values (`[game]`, `[romset]`, etc.). `index.html` and `mister/example.mra` do not match each other and describe no real project.
+`dragnblz.zip` → `dragnblzenh.zip`. The patched ROMs are renamed `2prog_h.u21` → `enhanced.u21` and `1prog_l.u22` → `enhanced.u22` (rename them back to test in MAME). Button 4 autofires the shot; button 1 held takes priority.
 
-**Provenance:** the template's architecture was distilled from a working CAVE `cv1k` implementation, which proved out the hard parts — program ROM interleaving, EEPROM patching, checksum fill, and MRA embedding.
+### Findings
+
+Program image: `2prog_h.u21` (high words) and `1prog_l.u22` (low words), each word byte-swapped. ROM `0x780+` is copied to RAM `0x06000000` at boot.
+
+| Item | Address |
+|------|---------|
+| Input read routine | ROM `0x297CC` (RAM `0x0602904C`) |
+| Held inputs, P1 / P2 (active high; bit 3 = button 1) | `0x06066784` / `0x06066785` |
+| Per-frame counter used for the autofire phase | `0x0607C538` |
+| Autofire routine (unused vector table space, runs from ROM) | `0x200`–`0x247` |
+| Checksum compensating word | `0x3F8` |
+
+- `0x06060024` looks like a vblank counter but reads 0 at input time; using it held the shot solid.
+- Button 4 arrives on input port 2 (`0x23000002`), bit 0 = P1, bit 1 = P2, active low.
+- MiSTer: `.mra` config byte `A5` (bit 7) makes the modified core use the layout B1–B4, Start, Coin, Test, Service. The core change is in the `Arcade-PsikyoSH2_MiSTer` source (`rtl/hps2input.sv`).
 
 ### File Locations & Responsibilities
 
