@@ -167,7 +167,7 @@ const ROMSET_NAME = "dragnblz";
 
 // Written by: python patch.py --write-web
 // BEGIN GENERATED
-const BUILD = 2;
+const BUILD = 3;
 const PATCHED_ZIP_NAME = "dragnblzenh.zip";
 const MRA_NAME = "Dragon Blaze Enhanced.mra";
 const FILES = {
@@ -296,6 +296,12 @@ const PATCHED = ["2prog_h.u21", "1prog_l.u22"];
 const OUT_NAMES = {"2prog_h.u21": "enhanced.u21", "1prog_l.u22": "enhanced.u22"};
 const PATCHES = [
   [
+    288,
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "2fe62fd62fc64f226e43d129410b64e3d128410b64e3d128410b64e3e0760dede0780cedd326d1273e10890073016230622c903b01ee953a2158892960d3c802891760c3c8028b02e201a006000922288903e10c3217890072012320e1fd65d32519e0760e5565c32519e0780e55a01100092228890ce10c3217890960d3cb026503e0760e5565c3e1fd2519e0780e55e2002320d109410b64e3e0760ed5e0780ec54f266cf66df6000b6ef600c002000601196406011f52060120a406012228060ffe0006070ef4",
+    "tap-to-recall routine (button 3)"
+  ],
+  [
     512,
     "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
     "d30e6d306dd773016e306ee7730164306447d10b6112e00221088b096043c8018901e0082d0b6043c8028901e0082e0bd10421d0710121e0000beb00230000000607c53806066784",
@@ -308,9 +314,21 @@ const PATCHES = [
     "dragon steering routine (hold button 3)"
   ],
   [
+    78504,
+    "ba1364e3baba64e3bb7a64e3",
+    "000900090009000900090009",
+    "player update: calls moved into the tap-to-recall routine"
+  ],
+  [
+    78664,
+    "06011964",
+    "00000120",
+    "player update: address of the tap-to-recall routine"
+  ],
+  [
     1016,
     "ffffffff",
-    "acecc2de",
+    "6f467b58",
     "compensating word so the boot ROM checksum is unchanged"
   ],
   [
@@ -397,8 +415,8 @@ const MRA_TEMPLATE = `<misterromdescription>
 
 		<part repeat="0x800000">00</part>
 		<interleave output="64">
-			<part crc="62bb39e8" name="enhanced.u21" map="216500" />
-			<part crc="0814e981" name="enhanced.u22" map="2165" />
+			<part crc="0e086932" name="enhanced.u21" map="216500" />
+			<part crc="f1ce42fb" name="enhanced.u22" map="2165" />
 		</interleave>
 		<part repeat="0x300000">00</part>
 		<interleave output="64">

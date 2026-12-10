@@ -9,7 +9,7 @@ This repository holds only source, tools and notes. **No ROM data is included**;
 |---|---|
 | 1 | Shot (tap) / charge (hold) |
 | 2 | Bomb |
-| 3 | Launches the dragon. Hold it while the dragon is out to steer the dragon; the rider moves at half speed, and buttons 1 and 4 still fire |
+| 3 | Launches the dragon. While it is out, hold to steer it (the rider moves at half speed, and buttons 1 and 4 still fire); tap to call it back |
 | 4 | Autofire, Holding button 1 takes priority |
 
 ## About
@@ -21,6 +21,7 @@ I did all the testing and planning.
 ## Change Notes
 
 - Hold button 3 to steer the dragon while the rider moves at half speed
+- Only a tap of button 3 calls the dragon back; holding it does not
 - Button 4 autofires the shot, for both players
 - Web patcher and `patch.py` turn `dragnblz.zip` into `dragnblzenh.zip`
 

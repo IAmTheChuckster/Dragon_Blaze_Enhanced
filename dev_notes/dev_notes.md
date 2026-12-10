@@ -2,7 +2,7 @@
 
 Everything needed to rebuild this project, understand why it is built this way, and keep it updated. Add to this file whenever a patch, tool or finding changes (see [Keeping these notes updated](#keeping-these-notes-updated)).
 
-## Current State (Build 2)
+## Current State (Build 3)
 
 `dragnblz.zip` → `dragnblzenh.zip`. The patched ROMs are renamed `2prog_h.u21` → `enhanced.u21` and `1prog_l.u22` → `enhanced.u22` (rename them back to test in MAME). Button 4 autofires the shot; button 1 held takes priority.
 
@@ -30,6 +30,7 @@ Source: `[repo]\src\dragon_steer.py`, at ROM `0x248`, wrapping the movement call
 - States: `0x10` mounted, `0x140` launching, `0x240` deployed, `0x840` returning, `0x1040` held mid-return. Steering is active in `0x200` and `0x1000`.
 - Writing the dragon X,Y or the anchor does not stick: the true position is the animation node at `*(anchor+32)`, `+28/+32`.
 - To watch RAM writes in MAME, run with `-nodrc`.
+- Build 3, tap-to-recall: `[repo]\src\dragon_tap.py` at ROM `0x120`. While deployed it hides button 3 from the dragon handler (`0x06012228`) and fakes a press when it is released within 12 frames. Hold counters: `0x060FFE00` (P1), `0x060FFE01` (P2).
 
 ### File Locations & Responsibilities
 

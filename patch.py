@@ -8,6 +8,7 @@ active low. That needs the PsikyoSH2_Enhanced core.
 
 Holding button 3 while the dragon is out steers the dragon with the joystick
 and moves the rider at half speed (routine source: src/dragon_steer.py).
+Only a tap recalls the dragon; holding never does (src/dragon_tap.py).
 
 usage: python patch.py [dragnblz.zip] [-o dragnblzenh.zip]
        python patch.py --write-web      regenerate index.html's configuration
@@ -18,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent if HERE.name == "src" else HERE
 
-BUILD = 2
+BUILD = 3
 SOURCE_ZIP = "dragnblz.zip"
 OUTPUT_ZIP = "dragnblzenh.zip"
 MRA_NAME = "Dragon Blaze Enhanced.mra"
@@ -58,14 +59,23 @@ OUT_NAMES = {"2prog_h.u21": "enhanced.u21", "1prog_l.u22": "enhanced.u22"}
 
 # (address in the assembled program, original bytes, new bytes, description)
 PATCHES = [
+    (0x000120, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+               "2fe62fd62fc64f226e43d129410b64e3d128410b64e3d128410b64e3e0760dede0780cedd326d1273e10890073016230622c903b01ee953a2158892960d3c802891760c3c8028b02e201a006000922288903e10c3217890072012320e1fd65d32519e0760e5565c32519e0780e55a01100092228890ce10c3217890960d3cb026503e0760e5565c3e1fd2519e0780e55e2002320d109410b64e3e0760ed5e0780ec54f266cf66df6000b6ef600c002000601196406011f52060120a406012228060ffe0006070ef4",
+     "tap-to-recall routine (button 3)"),
     (0x000200, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
                "d30e6d306dd773016e306ee7730164306447d10b6112e00221088b096043c8018901e0082d0b6043c8028901e0082e0bd10421d0710121e0000beb00230000000607c53806066784",
      "autofire routine in the unused vector table space"),
     (0x000248, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
                "2fe62fd62fc64f226e43e07600edc802896e907401ee927321288969d13c6111611de20a31278963e07e00edc8108b5f5de15ce2d137410b64e351e131d8412131dc1e1151e231c8412131cc1e12e07607ed55ea56eb6073c8c08903c830890155ed56ec905303ee2338893c543824488939514752486073c8208900315cc81089003158c8808900326cc84089003268903803ee9037053d452835178b0061539032053d452831578b006153902d053d452835278b0062539028053d452832578b00625314171428902103ee65134529e030035565234529e0320355901165e3350c251215214f266cf66df6000b6ef664e34f266cf66df6d106412b6ef600c0120002f403000088008a008c008e02fc060600000601005e",
      "dragon steering routine (hold button 3)"),
+    (0x0132A8, "ba1364e3baba64e3bb7a64e3",
+               "000900090009000900090009",
+     "player update: calls moved into the tap-to-recall routine"),
+    (0x013348, "06011964",
+               "00000120",
+     "player update: address of the tap-to-recall routine"),
     (0x0003F8, "ffffffff",
-               "acecc2de",
+               "6f467b58",
      "compensating word so the boot ROM checksum is unchanged"),
     (0x013368, "0601005e",
                "00000248",
