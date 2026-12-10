@@ -16,18 +16,6 @@ While the dragon is launched, enemy bullets passing through it move at half spee
 
 Coins near you are pulled in. Kill enemies less than 1 second apart to build a score multiplier up to x64.
 
-## Playing on MAME
-
-1. Get the MAME romset, either from the web patcher ("Download MAME romset") or with `python patch.py --mame`, which writes `mame/dragnblz.zip`. Keep it apart from your original `dragnblz.zip`.
-2. Copy `mame/dragnblz_button4.lua` (or download it from the web patcher) into your MAME folder.
-3. Start the game with:
-
-```
-mame dragnblz -autoboot_script dragnblz_button4.lua -autoboot_delay 0
-```
-
-Button 4 is Left Shift for player 1 and W for player 2, or the 4th gamepad button. You can change these at the top of the script. MAME will warn about wrong checksums; that is expected. Without the script everything works except button 4.
-
 ## About
 
 Why did I make this? Because it's fun and for my own personal research to see the capabilities of Claude.<br>
@@ -65,9 +53,28 @@ Button 4 needs the modified core in `core/`; the stock PsikyoSH2 core does not p
 3. Copy `dragnblzenh.zip` to `games/mame/`
 4. Assign the buttons in the OSD under "Define joystick buttons"
 
+## MAME
+
+Button 4 needs to be added using a Lua script. Without it everything else still works.
+
+1. Get the MAME romset, either from the web patcher ("Download MAME romset") or with `python patch.py --mame`, which writes `mame/dragnblz.zip`. Put it in MAME's `roms` folder, after backing up your original `dragnblz.zip`. MAME will warn about wrong checksums; that is expected.
+
+2. Copy `dragnblz_button4.lua` (in `mame/`, or from the web patcher) to the same directory as MAME and run the following command:
+
+   ```powershell
+   .\mame.exe dragnblz -autoboot_script dragnblz_button4.lua -autoboot_delay 0
+   ```
+
+3. Button 4 is Left Shift for player 1 and W for player 2, or the 4th gamepad button. To change it, edit these lines in the script:
+
+   ```lua
+   local P1_BUTTON4 = "KEYCODE_LSHIFT OR JOYCODE_1_BUTTON4"
+   local P2_BUTTON4 = "KEYCODE_W OR JOYCODE_2_BUTTON4"
+   ```
+
 ## Testing
 
-Tested with MAME 0.289, with button 4 injected by a script (MAME has no 4th button for this game). Tested on MiSTer 
+Tested with MAME 0.289 with a Lua script which is included in the patcher. Tested on MiSTer 
 
 ## Credits
 
