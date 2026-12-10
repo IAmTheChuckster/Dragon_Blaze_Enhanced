@@ -151,6 +151,12 @@ footer { font-size: 13px; color: var(--muted); text-align: center; }
       <button class="primary" id="dl-mra" type="button" disabled>Download Dragon Blaze Enhanced.mra</button>
     </div>
     <p class="hint"><strong>Complete romset</strong> contains the patched program ROMs plus the other files from your zip, unchanged. Your original files are never modified. <strong>Dragon Blaze Enhanced.mra</strong> is for the MiSTer core; it carries the patched CRCs and expects the romset as <span class="mono">dragnblzenh.zip</span>.</p>
+    <h2>For MAME</h2>
+    <div class="row">
+      <button class="primary" id="dl-mame" type="button" disabled>Download MAME romset (dragnblz.zip)</button>
+      <button class="primary" id="dl-lua" type="button" disabled>Download button 4 script (dragnblz_button4.lua)</button>
+    </div>
+    <p class="hint">Keep this <span class="mono">dragnblz.zip</span> apart from your original. Put the script in your MAME folder and start the game with <span class="mono">mame dragnblz -autoboot_script dragnblz_button4.lua -autoboot_delay 0</span>. Button 4 is Left Shift (player 2: W) or the 4th gamepad button. MAME will warn about wrong checksums; that's expected.</p>
   </section>
 
   <footer>No ROM data is included in this page. It only rebuilds files from the dump you supply.</footer>
@@ -466,6 +472,9 @@ const MRA_TEMPLATE = `<misterromdescription>
 	<nvram index="4" size="554" />
 </misterromdescription>
 `;
+const MAME_ZIP_NAME = "dragnblz.zip";
+const LUA_NAME = "dragnblz_button4.lua";
+const LUA_SCRIPT = "-- Dragon Blaze Enhanced: adds button 4 (autofire) to standard MAME.\n--\n--   mame dragnblz -autoboot_script dragnblz_button4.lua -autoboot_delay 0\n--\n-- Needs the patched dragnblz.zip from the Dragon Blaze Enhanced patcher.\n-- To change the controls, edit these. MAME input names, joined with OR.\nlocal P1_BUTTON4 = \"KEYCODE_LSHIFT OR JOYCODE_1_BUTTON4\"\nlocal P2_BUTTON4 = \"KEYCODE_W OR JOYCODE_2_BUTTON4\"\n\nlocal machine = manager.machine\nlocal input = machine.input\nlocal p1 = input:seq_from_tokens(P1_BUTTON4)\nlocal p2 = input:seq_from_tokens(P2_BUTTON4)\nlocal held = 0\n\n-- The patched game reads button 4 from bits MAME leaves unused in the input\n-- port at 0x03000000: bit 8 = player 1, bit 9 = player 2, active low.\n-- (These are globals so MAME doesn't garbage-collect them.)\ndragnblz_tap = machine.devices[\":maincpu\"].spaces[\"program\"]:install_read_tap(\n    0x03000000, 0x03000003, \"button4\",\n    function(offset, data, mask) return data & ~held end)\n\ndragnblz_frame = emu.add_machine_frame_notifier(function()\n    held = (input:seq_pressed(p1) and 0x100 or 0) | (input:seq_pressed(p2) and 0x200 or 0)\nend)\n\nprint(\"Dragon Blaze Enhanced: button 4 ready\")\n";
 // END GENERATED
 
 // ============================================================
@@ -696,22 +705,24 @@ document.getElementById("dl-mra").textContent = `Download ${MRA_NAME}`;
       $("dl-romset").disabled = !state.canRomset;
       $("dl-romset").title = state.canRomset ? "" : `Needs all ${Object.keys(FILES).length} ${ROMSET_NAME} files with the correct CRC32`;
       $("dl-mra").disabled = false;
+      $("dl-mame").disabled = !state.canRomset;
+      $("dl-lua").disabled = false;
     } catch (err) { $("build-status").textContent = ""; msg($("out-notes"), "bad", err.message || String(err)); }
   }
   function resetOutput() {
     state.result = null;
     const outNames = PATCHED.map((n) => OUT_NAMES[n] || n.replace(/\.bin$/i, "patched.bin"));
     $("out-body").innerHTML = outNames.map((n) => `<tr><td class="mono">${n}</td><td class="mono">&mdash;</td><td class="sha">&mdash;</td><td><span class="pill">Waiting</span></td></tr>`).join("");
-    ["dl-romset", "dl-mra"].forEach((id) => $(id).disabled = true);
+    ["dl-romset", "dl-mra", "dl-mame", "dl-lua"].forEach((id) => $(id).disabled = true);
     $("out-notes").hidden = true;
   }
 
   // ---------- downloads ----------
-  async function zipItems(names) {
+  async function zipItems(names, outNames = OUT_NAMES) {
     const items = [];
     for (const n of names) {
       const data = state.result[n] || state.inputs[n];
-      const outName = OUT_NAMES[n] || n;
+      const outName = outNames[n] || n;
       items.push({ name: outName, method: 8, crc: crc32(data), size: data.length, data: await deflateRaw(data) });
     }
     return items;
@@ -740,6 +751,13 @@ document.getElementById("dl-mra").textContent = `Download ${MRA_NAME}`;
   });
 
   $("dl-mra").addEventListener("click", (ev) => save(MRA_NAME, new Blob([MRA_TEMPLATE], { type: "application/xml" }), ev.currentTarget));
+
+  $("dl-mame").addEventListener("click", async (ev) => {
+    const btn = ev.currentTarget;
+    try { await save(MAME_ZIP_NAME, writeZip(await zipItems(Object.keys(FILES), {})), btn); }
+    catch (err) { msg($("out-notes"), "bad", "The romset couldn't be built: " + (err.message || err)); }
+  });
+  $("dl-lua").addEventListener("click", (ev) => save(LUA_NAME, new Blob([LUA_SCRIPT], { type: "text/plain" }), ev.currentTarget));
 
   // ---------- file input ----------
   const drop = $("drop");

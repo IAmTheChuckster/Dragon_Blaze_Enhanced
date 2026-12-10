@@ -1,6 +1,7 @@
 # Never commit ROM data
 roms/*
 !roms/keep
+mame/*.zip
 
 # Claude temporary/work files
 .claude/

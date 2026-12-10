@@ -15,6 +15,7 @@ Nearby coins are pulled in, and quick kills build a score multiplier up to x64
 that is shown under the score (src/extras.s).
 
 usage: python patch.py [dragnblz.zip] [-o dragnblzenh.zip]
+       python patch.py --mame           write mame/dragnblz.zip for standard MAME
        python patch.py --write-web      regenerate index.html's configuration
 """
 import argparse, hashlib, json, re, sys, zipfile, zlib
@@ -27,6 +28,8 @@ BUILD = 7
 SOURCE_ZIP = "dragnblz.zip"
 OUTPUT_ZIP = "dragnblzenh.zip"
 MRA_NAME = "Dragon Blaze Enhanced.mra"
+MAME_ZIP = "dragnblz.zip"              # MAME needs the original set and file names
+LUA_NAME = "dragnblz_button4.lua"      # adds button 4 to standard MAME
 
 # name: (size, crc32, sha1) of the original romset
 FILES = {
@@ -153,6 +156,7 @@ def read_romset(path):
 def write_web():
     mra = (ROOT / "mister" / MRA_NAME).read_text(encoding="utf-8").replace("\r\n", "\n")
     assert "`" not in mra and "${" not in mra
+    lua = (ROOT / "mame" / LUA_NAME).read_text(encoding="utf-8").replace("\r\n", "\n")
     config = "\n".join([
         f"const BUILD = {BUILD};",
         f"const PATCHED_ZIP_NAME = {json.dumps(OUTPUT_ZIP)};",
@@ -162,6 +166,9 @@ def write_web():
         f"const OUT_NAMES = {json.dumps(OUT_NAMES)};",
         "const PATCHES = " + json.dumps([list(p) for p in PATCHES], indent=2) + ";",
         f"const MRA_TEMPLATE = `{mra}`;",
+        f"const MAME_ZIP_NAME = {json.dumps(MAME_ZIP)};",
+        f"const LUA_NAME = {json.dumps(LUA_NAME)};",
+        f"const LUA_SCRIPT = {json.dumps(lua)};",
     ])
     page = ROOT / "index.html"
     text, n = re.subn(r"(// BEGIN GENERATED\n).*?(// END GENERATED)",
@@ -175,20 +182,25 @@ def write_web():
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("source", nargs="?", default=ROOT / "roms" / SOURCE_ZIP, type=Path)
-    ap.add_argument("-o", "--output", default=ROOT / "roms" / OUTPUT_ZIP, type=Path)
+    ap.add_argument("-o", "--output", type=Path)
+    ap.add_argument("--mame", action="store_true", help="build the romset for standard MAME")
     ap.add_argument("--write-web", action="store_true")
     args = ap.parse_args()
     if args.write_web:
         return write_web()
+    if args.output is None:
+        args.output = ROOT / "mame" / MAME_ZIP if args.mame else ROOT / "roms" / OUTPUT_ZIP
+    out_names = {} if args.mame else OUT_NAMES
     if args.source.resolve() == args.output.resolve():
         sys.exit("Output must not overwrite the source romset.")
     files = read_romset(args.source)
     files.update(zip(PATCHED, apply_patches(files[PATCHED[0]], files[PATCHED[1]])))
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(args.output, "w", zipfile.ZIP_DEFLATED) as z:
         for name in FILES:
-            z.writestr(zipfile.ZipInfo(OUT_NAMES.get(name, name), (1996, 12, 24, 23, 32, 0)), files[name], zipfile.ZIP_DEFLATED)
+            z.writestr(zipfile.ZipInfo(out_names.get(name, name), (1996, 12, 24, 23, 32, 0)), files[name], zipfile.ZIP_DEFLATED)
     for name in PATCHED:
-        print(f"{OUT_NAMES[name]}  crc32 {zlib.crc32(files[name]):08x}")
+        print(f"{out_names.get(name, name)}  crc32 {zlib.crc32(files[name]):08x}")
     print(f"Wrote {args.output}")
 
 
