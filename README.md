@@ -3,7 +3,7 @@
 A gameplay patch for Psikyo's Dragon Blaze that adds a 4th button for autofire.<br>
 This repository holds only source, tools and notes. **No ROM data is included**; you patch your own legally owned dump.
 
-> **Important:** on MiSTer, the enhanced core (`PsikyoSH2_Enhanced`, in [`core/`](core)) is required. With the stock PsikyoSH2 core, Button 4 does not work. Core source: [Enhanced-PsikyoSH2_MiSTer](https://github.com/IAmTheChuckster/Enhanced-PsikyoSH2_MiSTer).
+> **Important:** on MiSTer, the enhanced core (`PsikyoSH2_Enhanced`, in [`mister/`](mister)) is required. With the stock PsikyoSH2 core, Button 4 does not work. Core source: [Enhanced-PsikyoSH2_MiSTer](https://github.com/IAmTheChuckster/Enhanced-PsikyoSH2_MiSTer).
 
 | Button | Action |
 |---|---|
@@ -33,6 +33,7 @@ I did all the testing and planning.
 - Enemy bullets slow to half speed while passing through the launched dragon
 - Extra life every 500,000 points (up to 5 lives)
 - Bullet cancels: when an enemy dies, bullets within 30 pixels turn into gold coins, chaining to any bullet within 24 pixels of a cancelled one
+- Every shot that hits an enemy scores 1 point, times your multiplier
 - You are invincible while your bomb is active
 - Technical Bonus countdown on bosses 1 to 5, then "BONUS READY" while the boss core is open
 - Secondary shots keep firing while the dragon is launched, for all four characters
@@ -55,9 +56,9 @@ Put `dragnblz.zip` in `roms/` and run `python patch.py`. It writes `roms/dragnbl
 
 ## MiSTer
 
-Button 4 needs the modified core in `core/`; the stock PsikyoSH2 core does not pass it to the game.
+Button 4 needs the modified core in `mister/`; the stock PsikyoSH2 core does not pass it to the game.
 
-1. Copy the `.rbf` from `core/` to `_Arcade/cores/`
+1. Copy the `.rbf` from `mister/` to `_Arcade/cores/`
 2. Copy `mister/Dragon Blaze Enhanced.mra` to `_Arcade/`
 3. Copy `dragnblzenh.zip` to `games/mame/`
 4. Assign the buttons in the OSD under "Define joystick buttons"

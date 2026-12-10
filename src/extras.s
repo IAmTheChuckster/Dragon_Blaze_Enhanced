@@ -264,14 +264,10 @@ hud_done:
         shll    r10                     ! r10 = 128 objects
 scan:   mov     #0x58,r0
         mov.l   @(r0,r9),r1             ! its data record
-        mova    cores,r0
-        mov     r0,r2
-        mov     #6,r3
-6:      mov.l   @r2+,r0
-        cmp/eq  r0,r1
+        mov.w   @(24,r1),r0             ! worth 30000: only the six boss cores are
+        mov.w   core_score,r2
+        cmp/eq  r2,r0
         bt      is_core
-        dt      r3
-        bf      6b
 not_open:
         mov.w   obj_size,r0
         add     r0,r9
@@ -360,6 +356,7 @@ score_y:  .word SCORE_Y
 p2_x1:    .word P2_RIGHT - 2 * ADVANCE
 text_y:   .word TEXT_Y
 obj_size: .word 0x400
+core_score: .word 30000
 tile_base: .word 0x9170 - 'A'           ! the font's A is tile 0x9170
 range2:   .word RANGE * RANGE
 kill_r2:  .word KILL_R * KILL_R
@@ -373,8 +370,6 @@ cd_state:    .long CD_STATE
 rec0:        .long 0x00000400
 rec1:        .long 0x10000000
 objects:     .long 0x0608037C
-cores:       .long 0x000A851C, 0x000ADCE8, 0x000B6AAC   ! the six boss cores
-             .long 0x000BBD38, 0x000BDF14, 0x000C571C
 text:        .asciz "BONUS READY"
         .align 2
 digits:      .long 0x0006A34C           ! 12-byte records for 0-9
@@ -559,12 +554,11 @@ extend:
         mov     #60,r0
         rts
         mov.w   r1,@(r0,r4)
-2:      mov     r6,r5                   ! start again from the current score
-3:      cmp/hs  r5,r3
-        bf      5f
-        bra     3b
-        add     r6,r5
-5:      mov.l   r5,@r2
+2:      mov     #0,r5                   ! start again from the current score
+3:      add     r6,r5
+        cmp/hs  r5,r3
+        bt      3b
+        mov.l   r5,@r2
 4:      rts
         nop
 
@@ -682,15 +676,14 @@ format:
 3:      add     #DIGIT0,r1
         mov.b   r1,@r2
         mov     #0,r0
-        mov.b   r0,@(1,r2)
         mov.l   a_text_go,r1
         jmp     @r1
-        nop
+        mov.b   r0,@(1,r2)
         .align 2
 a_text_go:  .long text_go
 a_label:    .long text            ! reuse the start of "BONUS READY"
 
-        .section .tab,"a"               ! a gap in the vector table at 0xE8
+        .align 2
 anchors:    .long 0x000A8500, 0x000ADCCC, 0x000B78B0, 0x000BD16C, 0x000BDEF8
 times:      .word 676, 613, 866, 763, 2047     ! frames until the core opens
 
