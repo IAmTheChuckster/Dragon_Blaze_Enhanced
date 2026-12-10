@@ -2,7 +2,7 @@
 
 Everything needed to rebuild this project, understand why it is built this way, and keep it updated. Add to this file whenever a patch, tool or finding changes (see [Keeping these notes updated](#keeping-these-notes-updated)).
 
-## Current State (Build 3)
+## Current State (Build 7)
 
 `dragnblz.zip` → `dragnblzenh.zip`. The patched ROMs are renamed `2prog_h.u21` → `enhanced.u21` and `1prog_l.u22` → `enhanced.u22` (rename them back to test in MAME). Button 4 autofires the shot; button 1 held takes priority.
 
@@ -30,6 +30,12 @@ Source: `[repo]\src\dragon_steer.py`, at ROM `0x248`, wrapping the movement call
 - States: `0x10` mounted, `0x140` launching, `0x240` deployed, `0x840` returning, `0x1040` held mid-return. Steering is active in `0x200` and `0x1000`.
 - Writing the dragon X,Y or the anchor does not stick: the true position is the animation node at `*(anchor+32)`, `+28/+32`.
 - To watch RAM writes in MAME, run with `-nodrc`.
+- Build 5, coin magnet and multiplier: `[repo]\src\extras.s` at ROM `0x32600` (unused zeros up to `0x32987`, outside the boot checksum). Assemble in WSL with `sh-elf-as --isa=sh2 -big`.
+- Items: array `0x06071558`, 92 bytes each; active indices `0x06082644`, count `0x06082844`; `+4/+8` X,Y, `+0x3A` collected, `+0x3C` type (low nibble 3 or 4 = coin).
+- Score: player object `+0x40`. Kill points are added at `0x06009376` (once per enemy). HUD draws the score from `0x0600FDE8`; sprite draw is `0x0600FE22` (record, x, y counted from the bottom, palette, priority on stack). "Continue?" digits: 12-byte records at ROM `0x6A34C`, multiply sign tile `0x90AD`.
+- Coins fall at up to about 5 px per frame, so the magnet pull (`PULL`, 9) must stay well above that. Radius is `RANGE`, 40.
+- Multiplier state: `0x060FFE10` (P1), `0x060FFE14` (P2): u16 multiplier, u16 frames left.
+- Build 4, bullet slowdown: `[repo]\src\bullet_slow.py` at ROM `0x30`, called from the enemy bullet routine (`0x060191C0`, hook at `0x06019278`). Bullets: `0x06068DD4` + n*84, `+4/+8` X,Y, `+40/+44` velocity. Player 2 object is `0x060711FC`. Hit box is 22 px either side of the dragon centre.
 - Build 3, tap-to-recall: `[repo]\src\dragon_tap.py` at ROM `0x120`. While deployed it hides button 3 from the dragon handler (`0x06012228`) and fakes a press when it is released within 12 frames. Hold counters: `0x060FFE00` (P1), `0x060FFE01` (P2).
 
 ### File Locations & Responsibilities

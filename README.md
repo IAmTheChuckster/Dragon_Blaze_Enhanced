@@ -12,6 +12,10 @@ This repository holds only source, tools and notes. **No ROM data is included**;
 | 3 | Launches the dragon. While it is out, hold to steer it (the rider moves at half speed, and buttons 1 and 4 still fire); tap to call it back |
 | 4 | Autofire, Holding button 1 takes priority |
 
+While the dragon is launched, enemy bullets passing through it move at half speed.
+
+Coins near you are pulled in. Kill enemies less than 1 second apart to build a score multiplier up to x64.
+
 ## About
 
 Why did I make this? Because it's fun and for my own personal research to see the capabilities of Claude.<br>
@@ -22,6 +26,9 @@ I did all the testing and planning.
 
 - Hold button 3 to steer the dragon while the rider moves at half speed
 - Only a tap of button 3 calls the dragon back; holding it does not
+- Enemy bullets slow to half speed while passing through the launched dragon
+- Coins within about 40 pixels are pulled in and collected
+- Score multiplier up to x64: each kill within 1 second of the last raises it; it is shown under your score
 - Button 4 autofires the shot, for both players
 - Web patcher and `patch.py` turn `dragnblz.zip` into `dragnblzenh.zip`
 

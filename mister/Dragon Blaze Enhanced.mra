@@ -63,8 +63,8 @@
 
 		<part repeat="0x800000">00</part>
 		<interleave output="64">
-			<part crc="0e086932" name="enhanced.u21" map="216500" />
-			<part crc="f1ce42fb" name="enhanced.u22" map="2165" />
+			<part crc="1bb6bc64" name="enhanced.u21" map="216500" />
+			<part crc="dbc5c002" name="enhanced.u22" map="2165" />
 		</interleave>
 		<part repeat="0x300000">00</part>
 		<interleave output="64">
