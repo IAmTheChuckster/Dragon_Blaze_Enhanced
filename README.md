@@ -47,7 +47,7 @@ You need your own `dragnblz.zip`.
 
 ### Web Patcher
 
-Open `index.html` in a browser, drop in `dragnblz.zip`, and download `dragnblzenh.zip`. Everything runs in your browser; nothing is uploaded.
+Open the **[Web Patcher](https://iamthechuckster.github.io/Dragon_Blaze_Enhanced/)** (`index.html`) and drop in `dragnblz.zip`, and download `dragnblzenh.zip`. Everything runs in your browser; nothing is uploaded.
 
 ### With Python
 
