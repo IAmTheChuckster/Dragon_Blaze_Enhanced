@@ -3,11 +3,14 @@
 A gameplay patch for Psikyo's Dragon Blaze that adds a 4th button for autofire.<br>
 This repository holds only source, tools and notes. **No ROM data is included**; you patch your own legally owned dump.
 
+> **Important:** on MiSTer, the enhanced core (`PsikyoSH2_Enhanced`, in [`core/`](core)) is required. With the stock PsikyoSH2 core, Button 4 does not work. Core source: [Enhanced-PsikyoSH2_MiSTer](https://github.com/IAmTheChuckster/Enhanced-PsikyoSH2_MiSTer).
+
 | Button | Action |
 |---|---|
-| 1 | Shot (tap) / charge (hold), unchanged |
-| 2, 3 | Unchanged |
-| 4 | Autofire, 2 frames on and 2 frames off. Holding button 1 takes priority |
+| 1 | Shot (tap) / charge (hold) |
+| 2 | Bomb |
+| 3 | Launches the dragon. Hold it while the dragon is out to steer the dragon; the rider moves at half speed, and buttons 1 and 4 still fire |
+| 4 | Autofire, Holding button 1 takes priority |
 
 ## About
 
@@ -17,8 +20,7 @@ I did all the testing and planning.
 
 ## Change Notes
 
-### Build 1 — 2026-12-10
-
+- Hold button 3 to steer the dragon while the rider moves at half speed
 - Button 4 autofires the shot, for both players
 - Web patcher and `patch.py` turn `dragnblz.zip` into `dragnblzenh.zip`
 
@@ -45,7 +47,7 @@ Button 4 needs the modified core in `core/`; the stock PsikyoSH2 core does not p
 
 ## Testing
 
-Tested with MAME 0.289, with button 4 injected by a script (MAME has no 4th button for this game). Not yet tested on MiSTer hardware or a PCB.
+Tested with MAME 0.289, with button 4 injected by a script (MAME has no 4th button for this game). Tested on MiSTer 
 
 ## Credits
 

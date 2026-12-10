@@ -167,7 +167,7 @@ const ROMSET_NAME = "dragnblz";
 
 // Written by: python patch.py --write-web
 // BEGIN GENERATED
-const BUILD = 1;
+const BUILD = 2;
 const PATCHED_ZIP_NAME = "dragnblzenh.zip";
 const MRA_NAME = "Dragon Blaze Enhanced.mra";
 const FILES = {
@@ -302,10 +302,22 @@ const PATCHES = [
     "autofire routine in the unused vector table space"
   ],
   [
+    584,
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "2fe62fd62fc64f226e43e07600edc802896e907401ee927321288969d13c6111611de20a31278963e07e00edc8108b5f5de15ce2d137410b64e351e131d8412131dc1e1151e231c8412131cc1e12e07607ed55ea56eb6073c8c08903c830890155ed56ec905303ee2338893c543824488939514752486073c8208900315cc81089003158c8808900326cc84089003268903803ee9037053d452835178b0061539032053d452831578b006153902d053d452835278b0062539028053d452832578b00625314171428902103ee65134529e030035565234529e0320355901165e3350c251215214f266cf66df6000b6ef664e34f266cf66df6d106412b6ef600c0120002f403000088008a008c008e02fc060600000601005e",
+    "dragon steering routine (hold button 3)"
+  ],
+  [
     1016,
     "ffffffff",
-    "c22ce1c7",
+    "acecc2de",
     "compensating word so the boot ROM checksum is unchanged"
+  ],
+  [
+    78696,
+    "0601005e",
+    "00000248",
+    "player update: call the dragon steering routine"
   ],
   [
     169986,
@@ -328,7 +340,7 @@ const MRA_TEMPLATE = `<misterromdescription>
 	<rotation>Vertical (CCW)</rotation>
 	<year>2000</year>
 	<manufacturer>Psikyo</manufacturer>
-	<buttons names="Button 1,Button 2,Button 3,Button 4,Start,Coin,Test,Service" />
+	<buttons names="Shot,Bomb,Dragon,Rapid,Start,Coin,Test,Service" />
 
 	<switches default="01">
 		<dip bits="0,1,2,3" name="Region" ids="Japan,International Ver B,International Ver A"/>
@@ -385,8 +397,8 @@ const MRA_TEMPLATE = `<misterromdescription>
 
 		<part repeat="0x800000">00</part>
 		<interleave output="64">
-			<part crc="8d26568c" name="enhanced.u21" map="216500" />
-			<part crc="13a68047" name="enhanced.u22" map="2165" />
+			<part crc="62bb39e8" name="enhanced.u21" map="216500" />
+			<part crc="0814e981" name="enhanced.u22" map="2165" />
 		</interleave>
 		<part repeat="0x300000">00</part>
 		<interleave output="64">

@@ -6,6 +6,9 @@ Holding button 1 takes priority, so tap and charge behave as before.
 Button 4 is read from input port 2 (0x23000002), bit 0 = P1, bit 1 = P2,
 active low. That needs the PsikyoSH2_Enhanced core.
 
+Holding button 3 while the dragon is out steers the dragon with the joystick
+and moves the rider at half speed (routine source: src/dragon_steer.py).
+
 usage: python patch.py [dragnblz.zip] [-o dragnblzenh.zip]
        python patch.py --write-web      regenerate index.html's configuration
 """
@@ -15,7 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent if HERE.name == "src" else HERE
 
-BUILD = 1
+BUILD = 2
 SOURCE_ZIP = "dragnblz.zip"
 OUTPUT_ZIP = "dragnblzenh.zip"
 MRA_NAME = "Dragon Blaze Enhanced.mra"
@@ -58,9 +61,15 @@ PATCHES = [
     (0x000200, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
                "d30e6d306dd773016e306ee7730164306447d10b6112e00221088b096043c8018901e0082d0b6043c8028901e0082e0bd10421d0710121e0000beb00230000000607c53806066784",
      "autofire routine in the unused vector table space"),
+    (0x000248, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+               "2fe62fd62fc64f226e43e07600edc802896e907401ee927321288969d13c6111611de20a31278963e07e00edc8108b5f5de15ce2d137410b64e351e131d8412131dc1e1151e231c8412131cc1e12e07607ed55ea56eb6073c8c08903c830890155ed56ec905303ee2338893c543824488939514752486073c8208900315cc81089003158c8808900326cc84089003268903803ee9037053d452835178b0061539032053d452831578b006153902d053d452835278b0062539028053d452832578b00625314171428902103ee65134529e030035565234529e0320355901165e3350c251215214f266cf66df6000b6ef664e34f266cf66df6d106412b6ef600c0120002f403000088008a008c008e02fc060600000601005e",
+     "dragon steering routine (hold button 3)"),
     (0x0003F8, "ffffffff",
-               "c22ce1c7",
+               "acecc2de",
      "compensating word so the boot ROM checksum is unchanged"),
+    (0x013368, "0601005e",
+               "00000248",
+     "player update: call the dragon steering routine"),
     (0x029802, "6d30d2316dd722d0eb006e106ee7d33023e0",
                "d232420b0009000900090009000900090009",
      "input read: call the autofire routine"),

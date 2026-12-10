@@ -2,7 +2,7 @@
 
 Everything needed to rebuild this project, understand why it is built this way, and keep it updated. Add to this file whenever a patch, tool or finding changes (see [Keeping these notes updated](#keeping-these-notes-updated)).
 
-## Current State (Build 1)
+## Current State (Build 2)
 
 `dragnblz.zip` → `dragnblzenh.zip`. The patched ROMs are renamed `2prog_h.u21` → `enhanced.u21` and `1prog_l.u22` → `enhanced.u22` (rename them back to test in MAME). Button 4 autofires the shot; button 1 held takes priority.
 
@@ -21,6 +21,15 @@ Program image: `2prog_h.u21` (high words) and `1prog_l.u22` (low words), each wo
 - `0x06060024` looks like a vblank counter but reads 0 at input time; using it held the shot solid.
 - Button 4 arrives on input port 2 (`0x23000002`), bit 0 = P1, bit 1 = P2, active low.
 - MiSTer: `.mra` config byte `A5` (bit 7) makes the modified core use the layout B1–B4, Start, Coin, Test, Service. The core change is in the `Arcade-PsikyoSH2_MiSTer` source (`rtl/hps2input.sv`).
+
+### Build 2: dragon steering (hold button 3)
+
+Source: `[repo]\src\dragon_steer.py`, at ROM `0x248`, wrapping the movement call at `0x06012B90` (movement routine `0x0601005E`).
+
+- Player object P1 `0x06070EF4`: `+4/+8` X,Y (16.16), `+0x28..0x37` speeds, `+0x76` held inputs (bit 1 = button 3), `+0xC0` state, `+0x2F4/+0x2F8` dragon X,Y, `+0x2FC` anchor pointer.
+- States: `0x10` mounted, `0x140` launching, `0x240` deployed, `0x840` returning, `0x1040` held mid-return. Steering is active in `0x200` and `0x1000`.
+- Writing the dragon X,Y or the anchor does not stick: the true position is the animation node at `*(anchor+32)`, `+28/+32`.
+- To watch RAM writes in MAME, run with `-nodrc`.
 
 ### File Locations & Responsibilities
 
