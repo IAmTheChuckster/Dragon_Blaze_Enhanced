@@ -12,9 +12,13 @@ This repository holds only source, tools and notes. **No ROM data is included**;
 | 3 | Launches the dragon. While it is out, hold to steer it (the rider moves at half speed, and buttons 1 and 4 still fire); tap to call it back |
 | 4 | Autofire, Holding button 1 takes priority |
 
-While the dragon is launched, enemy bullets passing through it move at half speed.
+While the dragon is launched, your secondary shots keep firing, and enemy bullets passing through the dragon move at half speed.
 
 Coins near you are pulled in. Kill enemies less than 1 second apart to build a score multiplier up to x64.
+
+A countdown at the top shows when the boss will open its core. When "BONUS READY" appears, hit the core with a dragon shot for the Technical Bonus. Boss 6 has no countdown, only "BONUS READY".
+
+When an enemy dies, nearby bullets turn into gold coins and set off a chain reaction through any bullets close to them.
 
 ## About
 
@@ -27,7 +31,12 @@ I did all the testing and planning.
 - Hold button 3 to steer the dragon while the rider moves at half speed
 - Only a tap of button 3 calls the dragon back; holding it does not
 - Enemy bullets slow to half speed while passing through the launched dragon
-- Coins within about 40 pixels are pulled in and collected
+- Extra life every 500,000 points (up to 5 lives)
+- Bullet cancels: when an enemy dies, bullets within 30 pixels turn into gold coins, chaining to any bullet within 24 pixels of a cancelled one
+- You are invincible while your bomb is active
+- Technical Bonus countdown on bosses 1 to 5, then "BONUS READY" while the boss core is open
+- Secondary shots keep firing while the dragon is launched, for all four characters
+- Coins within about 80 pixels are pulled in and collected
 - Score multiplier up to x64: each kill within 1 second of the last raises it; it is shown under your score
 - Button 4 autofires the shot, for both players
 - Web patcher and `patch.py` turn `dragnblz.zip` into `dragnblzenh.zip`
@@ -74,7 +83,7 @@ Button 4 needs to be added using a Lua script. Without it everything else still 
 
 ## Testing
 
-Tested with MAME 0.289 with a Lua script which is included in the patcher. Tested on MiSTer 
+Tested with MAME 0.289 with a Lua script which is included in the patcher and tested on MiSTer FPGA
 
 ## Credits
 

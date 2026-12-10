@@ -2,7 +2,7 @@
 
 Everything needed to rebuild this project, understand why it is built this way, and keep it updated. Add to this file whenever a patch, tool or finding changes (see [Keeping these notes updated](#keeping-these-notes-updated)).
 
-## Current State (Build 7)
+## Current State (Build 13)
 
 `dragnblz.zip` → `dragnblzenh.zip`. The patched ROMs are renamed `2prog_h.u21` → `enhanced.u21` and `1prog_l.u22` → `enhanced.u22` (rename them back to test in MAME). Button 4 autofires the shot; button 1 held takes priority.
 
@@ -30,11 +30,18 @@ Source: `[repo]\src\dragon_steer.py`, at ROM `0x248`, wrapping the movement call
 - States: `0x10` mounted, `0x140` launching, `0x240` deployed, `0x840` returning, `0x1040` held mid-return. Steering is active in `0x200` and `0x1000`.
 - Writing the dragon X,Y or the anchor does not stick: the true position is the animation node at `*(anchor+32)`, `+28/+32`.
 - To watch RAM writes in MAME, run with `-nodrc`.
-- Build 5, coin magnet and multiplier: `[repo]\src\extras.s` at ROM `0x32600` (unused zeros up to `0x32987`, outside the boot checksum). Assemble in WSL with `sh-elf-as --isa=sh2 -big`.
+- Build 5, coin magnet and multiplier: `[repo]\src\extras.s` at ROM `0x32520` (unused zeros up to `0x32987`, outside the boot checksum). Assemble in WSL with `sh-elf-as --isa=sh2 -big`.
 - Items: array `0x06071558`, 92 bytes each; active indices `0x06082644`, count `0x06082844`; `+4/+8` X,Y, `+0x3A` collected, `+0x3C` type (low nibble 3 or 4 = coin).
 - Score: player object `+0x40`. Kill points are added at `0x06009376` (once per enemy). HUD draws the score from `0x0600FDE8`; sprite draw is `0x0600FE22` (record, x, y counted from the bottom, palette, priority on stack). "Continue?" digits: 12-byte records at ROM `0x6A34C`, multiply sign tile `0x90AD`.
-- Coins fall at up to about 5 px per frame, so the magnet pull (`PULL`, 9) must stay well above that. Radius is `RANGE`, 40.
+- Coins fall at up to about 5 px per frame, so the magnet pull (`PULL`, 9) must stay well above that. Radius is `RANGE`, 80.
 - Standard MAME: `mame\dragnblz_button4.lua` feeds button 4 into bit 8 (P1) / bit 9 (P2) of the 32-bit input read at `0x03000000`. `patch.py --mame` writes the set with original file names. Scripts run with `-autoboot_script` have a sandboxed environment, separate from `_G` in files they `dofile`.
+- Build 9, secondary shots: the player update calls `0x0601A12C` (secondary, per-character table at `0x060302E4`) only when state bit `0x40` is clear (mounted). The `bf` at `0x06012B84` is NOPed. It needs shot power (player `+0x74`) of 2 or more. Character id is player `+0x72`, 1-4.
+- Build 10, BONUS READY: the six boss core records (ROM `0xA851C 0xADCE8 0xB6AAC 0xBBD38 0xBDF14 0xC571C`: 1 HP, 30000 points). Enemy objects are `0x0608037C` + n*0x400, record pointer at `+0x58`. A core is hittable while u16 `+0x28` is 1 and u32 `+0x3C` is not zero. Gothic letters: tile `0x9170` = A.
+- Build 11, bullet cancels: kills queue a circle in `0x060FF000` (128 entries; head/tail at `0x060FFE20`), processed 6 per call from the per-player frame hook. Bullets: count `0x06070ED4`, indices `0x06070BD4`; setting u16 `+0x4C` removes one. Items spawn with `0x06020988`(r4=descriptor, r5=x, r6=y, r7=0, 0 on stack); gold coin descriptor ROM `0x9CFA0`. Enemy position: object `+0x30/+0x32`.
+- Build 12, extra life every 500,000: next threshold per player at `0x060FFE28`, capped at 5 lives. The game has its own one-time extend (threshold in player `+0xAC`, 600000 by default, code at `0x0601256E`), left as is. Also fixes `per_frame` passing a clobbered r4 on after the bullet cascade.
+- Build 13: the 2P multiplier is mirrored to the right edge (`P2_RIGHT` in extras.s).
+- Build 14, countdown: the core opens a fixed time after the boss's final-phase object appears. Records / frames: `0xA8500` 676, `0xADCCC` 613, `0xB78B0` 866, `0xBD16C` 763, `0xBDEF8` 2047. Boss 6's core (`0xC571C`) spawns with the final phase and waits for a signal that never came without damage, so it has no countdown. State at `0x060FFE30`. Code is split: `.text` at `0x32520` (now full), `.low` at `0x360`, `.tab` at `0xE8`.
+- Build 15, bomb invincibility: the player hit routine (`0x060178FA`) ignores hits while player `+0x80` > 0, `+0x82` == 2 or `+0x8C` != 0. Its `+0x8C` test now calls ROM `0x1E8`, which also rejects while u16 `+0xC0` & 3 (bomb active). Note SH-2: no PC-relative load in a delay slot.
 - Multiplier state: `0x060FFE10` (P1), `0x060FFE14` (P2): u16 multiplier, u16 frames left.
 - Build 4, bullet slowdown: `[repo]\src\bullet_slow.py` at ROM `0x30`, called from the enemy bullet routine (`0x060191C0`, hook at `0x06019278`). Bullets: `0x06068DD4` + n*84, `+4/+8` X,Y, `+40/+44` velocity. Player 2 object is `0x060711FC`. Hit box is 22 px either side of the dragon centre.
 - Build 3, tap-to-recall: `[repo]\src\dragon_tap.py` at ROM `0x120`. While deployed it hides button 3 from the dragon handler (`0x06012228`) and fakes a press when it is released within 12 frames. Hold counters: `0x060FFE00` (P1), `0x060FFE01` (P2).
