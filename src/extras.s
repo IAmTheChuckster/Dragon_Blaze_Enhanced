@@ -7,12 +7,14 @@
         .equ WINDOW,    60              ! frames to get the next kill (1 s)
         .equ XOFF,      -92             ! multiplier position from the score's
         .equ SCORE_Y,   0x12e           ! HUD y of the score (counts up from the bottom)
-        .equ DROP,      36              ! pixels below the score
+        .equ DROP,      54              ! multiplier: this far below the score
+        .equ COIN_DROP, 34              ! coin counter: between lives and multiplier
+        .equ COIN_X2,   158             ! 2P coin counter
+        .equ COIN_NUM,  24              ! right edge of a 1-digit number
+        .equ DIGIT_W,   8
+        .equ COINS,     0x060FFE40      ! per player: u32 coins, last score, stage
         .equ P2_RIGHT,  218             ! right edge of the 2P multiplier
         .equ ADVANCE,   12              ! glyph spacing
-        .equ TEXT_X,    52              ! "BONUS READY" left edge
-        .equ TEXT_Y,    SCORE_Y - 22    ! just under the score line
-        .equ TEXT_ADV,  11
         .equ KILL_R,    30              ! bullets this close to a dying enemy cancel
         .equ CHAIN_R,   24              ! ...and any this close to a cancelled bullet
         .equ MAXLIVES,  5               ! the HUD has room for 4 spare-life icons
@@ -218,6 +220,10 @@ hud:
         jsr     @r1
         mov     #0,r7
 
+        mov.l   a_coin_hud,r1
+        jsr     @r1
+        nop
+
         mov.l   state,r1
         mov.l   p1,r2
         cmp/eq  r2,r14
@@ -258,68 +264,6 @@ hud:
         mov     r9,r4
 
 hud_done:
-        ! --- "BONUS READY" while a boss core is open (Technical Bonus)
-        mov.l   objects,r9              ! r9 = enemy object
-        mov     #64,r10
-        shll    r10                     ! r10 = 128 objects
-scan:   mov     #0x58,r0
-        mov.l   @(r0,r9),r1             ! its data record
-        mov.w   @(24,r1),r0             ! worth 30000: only the six boss cores are
-        mov.w   core_score,r2
-        cmp/eq  r2,r0
-        bt      is_core
-not_open:
-        mov.w   obj_size,r0
-        add     r0,r9
-        dt      r10
-        bf      scan
-        mov.l   a_countdown,r1
-        jmp     @r1
-        nop
-is_core:
-        mov     #0x28,r0
-        mov.w   @(r0,r9),r0             ! 1 while it can be hit
-        cmp/eq  #1,r0
-        bf      not_open
-        mov     #0x3c,r0
-        mov.l   @(r0,r9),r0             ! zero until it has opened
-        tst     r0,r0
-        bt      not_open
-
-        mov.l   cd_state,r1
-        mov     #0,r0
-        mov.w   r0,@(4,r1)              ! it's open: nothing left to count
-        mova    text,r0
-        mov     r0,r9
-text_go:                                ! r9 = string to show
-        mov     #TEXT_X,r8
-letter: mov.b   @r9+,r0
-        tst     r0,r0
-        bt      finish
-        cmp/eq  #32,r0                  ! space
-        bt      7f
-        mov.w   tile_base,r1
-        add     r1,r0
-        extu.w  r0,r0
-        add     #-12,r15                ! build a sprite record on the stack
-        mov.l   r0,@(8,r15)
-        mov.l   rec0,r1
-        mov.l   r1,@r15
-        mov.l   rec1,r1
-        mov.l   r1,@(4,r15)
-        mov     r15,r4
-        mov     r8,r5
-        mov.w   text_y,r6
-        mov     #0,r7
-        mov     #2,r0
-        mov.l   r0,@-r15                ! priority
-        mov.l   draw_sprite,r1
-        jsr     @r1
-        nop
-        add     #16,r15
-7:      bra     letter
-        add     #TEXT_ADV,r8
-
 finish:
         mov.l   @r15+,r11
         mov.l   @r15+,r10
@@ -354,10 +298,6 @@ glyph:
 
 score_y:  .word SCORE_Y
 p2_x1:    .word P2_RIGHT - 2 * ADVANCE
-text_y:   .word TEXT_Y
-obj_size: .word 0x400
-core_score: .word 30000
-tile_base: .word 0x9170 - 'A'           ! the font's A is tile 0x9170
 range2:   .word RANGE * RANGE
 kill_r2:  .word KILL_R * KILL_R
 mult_y:   .word SCORE_Y - DROP
@@ -365,12 +305,6 @@ mult_y:   .word SCORE_Y - DROP
         .align 2
 times_glyph:                            ! the font's multiply sign, tile 0x90ad
         .word 0x0000, 0x0400, 0x1000, 0x0000, 0x0000, 0x90ad
-a_countdown: .long countdown
-cd_state:    .long CD_STATE
-rec0:        .long 0x00000400
-rec1:        .long 0x10000000
-objects:     .long 0x0608037C
-text:        .asciz "BONUS READY"
         .align 2
 digits:      .long 0x0006A34C           ! 12-byte records for 0-9
 draw_score:  .long 0x0600F91E
@@ -386,6 +320,7 @@ resume:   .long 0x06009382
 a_cascade: .long cascade
 a_push:    .long push
 a_extend:  .long extend
+a_coin_hud: .long coin_hud
 
 ! ---------------------------------------------------------------------------
 ! Bullet cancels.  A queue holds circles (x, y, radius squared); every enemy
@@ -568,122 +503,102 @@ e_p1:       .long 0x06070EF4
 e_step:     .long 500000
 
 ! ---------------------------------------------------------------------------
-! Countdown to the Technical Bonus.  Each boss's core opens a fixed time after
-! its final phase begins, so when that phase's object appears we count down.
-! (Boss 6's core waits for damage instead of a timer: no countdown there.)
-        .equ CD_STATE,  0x060FFE30      ! u32 object, u16 frames left, u16 clock, text
-        .equ DIGIT0,    'Z' + 1         ! the digits follow Z in the font
-
-        .section .low,"ax"
-countdown:
-        mov.l   c_state,r11
-        mov.l   c_objects,r9
-        mov     #64,r10
-        shll    r10
-1:      mov     #0x58,r0
-        mov.l   @(r0,r9),r1             ! the object's data record
-        mov.l   c_anchors,r2
-        mov     #5,r3
-2:      mov.l   @r2+,r0
-        cmp/eq  r0,r1
-        bt      4f
-        dt      r3
-        bf      2b
-3:      mov.w   c_size,r0
-        add     r0,r9
-        dt      r10
-        bf      1b
-        mov     #0,r0                   ! no final phase running
-        bra     9f
-        mov.l   r0,@r11
-4:      mov     #0x28,r0
-        mov.w   @(r0,r9),r0
-        cmp/eq  #1,r0                   ! still alive?
-        bf      3b
-        mov.l   @r11,r0
-        cmp/eq  r9,r0
-        bt      5f
-        mov.l   r9,@r11                 ! just started: load its time
-        mov.l   c_anchors,r1
-        add     #20,r1                  ! the times follow the five anchors
-        mov     #5,r0
-        sub     r3,r0
-        shll    r0
-        mov.w   @(r0,r1),r0
-        mov.w   r0,@(4,r11)
-5:      mov.l   c_clock,r1
-        mov.l   @r1,r1
-        exts.w  r1,r1
-        mov.w   @(6,r11),r0
-        cmp/eq  r0,r1
-        bt      6f                      ! the other player's HUD, same frame
-        mov     r1,r0
-        mov.w   r0,@(6,r11)
-        mov.w   @(4,r11),r0
-        cmp/pl  r0
-        bf      6f
-        add     #-1,r0
-        mov.w   r0,@(4,r11)
-6:      mov.w   @(4,r11),r0
-        cmp/pl  r0
-        bf      9f
-        mov     #0,r1                   ! r1 = seconds, rounded up
-        mov     #60,r2
-7:      sub     r2,r0
-        cmp/pl  r0
-        bt/s    7b
-        add     #1,r1
-        mov.l   c_format,r2
-        jmp     @r2
-        nop
-9:      mov.l   c_finish,r1
-        jmp     @r1
-        nop
-c_size:    .word 0x400
-        .align 2
-c_objects: .long 0x0608037C
-c_anchors: .long anchors
-c_state:   .long CD_STATE
-c_clock:   .long 0x0607C538
-c_format:  .long format
-c_finish:  .long finish
-
-        .text
-! r1 = seconds, r11 = state: build "BONUS nn" in RAM and show it
-format:
-        mov     r11,r9
-        add     #8,r9
-        mov     r9,r2
-        mov.l   a_label,r0
-        mov     #6,r3
-1:      mov.b   @r0+,r10                ! "BONUS "
-        mov.b   r10,@r2
-        add     #1,r2
-        dt      r3
-        bf      1b
-        mov     #-1,r3                  ! r3 = tens
-        mov     #10,r0
-2:      add     #1,r3
-        cmp/ge  r0,r1
-        bt/s    2b
-        add     #-10,r1
-        add     #10,r1
-        tst     r3,r3
-        bt      3f
-        add     #DIGIT0,r3
-        mov.b   r3,@r2
-        add     #1,r2
-3:      add     #DIGIT0,r1
-        mov.b   r1,@r2
+! Coin counter.  Called from hud: r14 = player, r8 = score X.
+! When the stage number changes (the boss is dead) the total joins the score.
+coin_hud:
+        sts.l   pr,@-r15
+        mov.l   h_coins,r11             ! r11 = this player's coin state
+        mov     r8,r10
+        add     #XOFF,r10               ! r10 = X, under the 1P lives
+        mov.l   h_p1,r2
+        cmp/eq  r2,r14
+        bt      1f
+        add     #12,r11
+        mov     #0,r10
+        add     #75,r10
+        add     #COIN_X2 - 75,r10
+1:      mov     #64,r0
+        mov.l   @(r0,r14),r9            ! r9 = score
+        mov.l   @(4,r11),r2
+        cmp/hs  r2,r9                   ! score fell: new game or continue
+        bt      2f
         mov     #0,r0
-        mov.l   a_text_go,r1
-        jmp     @r1
-        mov.b   r0,@(1,r2)
-        .align 2
-a_text_go:  .long text_go
-a_label:    .long text            ! reuse the start of "BONUS READY"
+        mov.l   r0,@r11
+2:      mov.l   h_stage,r2
+        mov.b   @r2,r2
+        mov.l   @(8,r11),r0
+        cmp/eq  r2,r0
+        bt      3f
+        mov.l   r2,@(8,r11)
+        mov.l   @r11,r0
+        add     r0,r9                   ! pay out
+        mov     #64,r0
+        mov.l   r9,@(r0,r14)
+        mov     #0,r0
+        mov.l   r0,@r11
+3:      mov.l   r9,@(4,r11)
 
-        .align 2
-anchors:    .long 0x000A8500, 0x000ADCCC, 0x000B78B0, 0x000BD16C, 0x000BDEF8
-times:      .word 676, 613, 866, 763, 2047     ! frames until the core opens
+        mova    coin_glyph,r0
+        mov     r0,r4
+        mov     r10,r5
+        mov.w   coin_y,r6
+        mov     #0,r7
+        mov     #2,r0
+        mov.l   r0,@-r15                ! priority
+        mov.l   h_sprite,r1
+        jsr     @r1
+        nop
+        add     #4,r15
 
+        mov.l   @r11,r4
+        mov     r10,r5                  ! the game draws numbers up to a right edge:
+        add     #COIN_NUM,r5            ! move it along one digit width per digit
+        mov     #10,r1
+        mov     #10,r2
+5:      cmp/hs  r1,r4
+        bf      6f
+        add     #DIGIT_W,r5
+        mul.l   r2,r1
+        bra     5b
+        sts     macl,r1
+6:
+        mov.w   coin_y,r6
+        mov.l   h_number,r1
+        jsr     @r1
+        mov     #0,r7
+        lds.l   @r15+,pr
+        rts
+        nop
+
+coin_y:     .word SCORE_Y - COIN_DROP
+        .align 2
+coin_glyph: .word 0x0000, 0x0400, 0x1000, 0x0000, 0x0000, 0x914B   ! a gold coin
+h_coins:    .long COINS
+h_p1:       .long 0x06070EF4
+h_stage:    .long 0x060669C2
+h_sprite:   .long 0x0600FE22
+h_number:   .long 0x0600F91E
+
+! ---------------------------------------------------------------------------
+! A coin was picked up: r12 = its value (silver 100, gold 200), r14 = player.
+! Replaces the game's call to play the pickup sound (r9), then does it.
+        .section .low,"ax"
+coin_get:
+        mov.l   g_coins,r3
+        mov.l   g_p1,r2
+        cmp/eq  r2,r14
+        bt      1f
+        add     #12,r3
+1:      mov.l   @r3,r2
+        add     r12,r2
+        mov.l   r2,@r3
+        mov     #100,r2
+        cmp/eq  r2,r12
+        bf/s    2f
+        mov     #64,r4                  ! gold sound
+        mov     #65,r4                  ! silver sound
+2:      jmp     @r9
+        nop
+        .align 2
+g_coins:    .long COINS
+g_p1:       .long 0x06070EF4
