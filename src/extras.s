@@ -9,15 +9,15 @@
         .equ SCORE_Y,   0x12e           ! HUD y of the score (counts up from the bottom)
         .equ DROP,      54              ! multiplier: this far below the score
         .equ COIN_DROP, 34              ! coin counter: between lives and multiplier
-        .equ COIN_X2,   158             ! 2P coin counter
-        .equ COIN_NUM,  24              ! right edge of a 1-digit number
+        .equ COIN_X2,   198             ! 2P coin counter: its last digit sits at the right edge
+        .equ COIN_NUM,  12              ! where a 1-digit number sits
         .equ DIGIT_W,   8
         .equ SHOW,      120             ! frames the BONUS banner stays up (2 s)
         .equ B_X,       85              ! "BONUS" left edge: 5 letters, 11 apart,
         .equ B_Y,       190             !   centred on the 224-pixel screen
         .equ B_NUM_Y,   168
-        .equ COINS,     0x060FFE40      ! per player (20 bytes): coins, last score, stage,
-                                        !   banner amount, banner frames left
+        .equ B_TECH_Y,  150             ! under the game's "Technical Bonus!" banner
+        .equ COINS,     0x060FFE40      ! per player, 24 bytes (see coin_hud)
         .equ P2_RIGHT,  218             ! right edge of the 2P multiplier
         .equ ADVANCE,   12              ! glyph spacing
         .equ KILL_R,    30              ! bullets this close to a dying enemy cancel
@@ -167,8 +167,10 @@ on_kill:
         tst     r0,r0
         bt      first
         mov.w   @r2,r0
+        mov.l   r1,@-r15                ! r1 is the score address: keep it
         mov.w   max_mult,r1
         cmp/eq  r1,r0
+        mov.l   @r15+,r1
         bt      keep
         add     #1,r0
         bra     keep
@@ -182,6 +184,9 @@ keep:   mov.w   r0,@r2
         mov.l   @r1,r0
         add     r0,r3
         mov.l   r3,@r1
+        mov.l   a_bossk,r2              ! was it a boss or its core? (keeps r4, r5)
+        jsr     @r2
+        nop
         mov.l   r4,@-r15
         mov.l   r5,@-r15
         mov.l   r6,@-r15
@@ -332,6 +337,7 @@ a_cascade: .long cascade
 a_push:    .long push
 a_extend:  .long extend
 a_coin_hud: .long coin_hud
+a_bossk:   .long bossk
 
 ! ---------------------------------------------------------------------------
 ! Bullet cancels.  A queue holds circles (x, y, radius squared); every enemy
@@ -515,7 +521,8 @@ e_step:     .long 500000
 
 ! ---------------------------------------------------------------------------
 ! Coin counter.  Called from hud: r14 = player, r8 = score X.
-! When the stage number changes (the boss is dead) the total joins the score.
+! State per player (24 bytes): coins, last score, flags (1 = a boss just died,
+! 2 = its core was hit: Technical Bonus), banner total, banner frames, banner kind.
 coin_hud:
         sts.l   pr,@-r15
         mov.l   h_coins,r11             ! r11 = this player's coin state
@@ -524,7 +531,7 @@ coin_hud:
         mov.l   h_p1,r2
         cmp/eq  r2,r14
         bt      1f
-        add     #20,r11
+        add     #24,r11
         mov     #0,r10
         add     #75,r10
         add     #COIN_X2 - 75,r10
@@ -535,43 +542,24 @@ coin_hud:
         bt      2f
         mov     #0,r0
         mov.l   r0,@r11
-2:      mov.l   h_stage,r2
-        mov.b   @r2,r2
-        mov.l   @(8,r11),r0
-        cmp/eq  r2,r0
-        bt      3f
-        mov.l   r2,@(8,r11)
-        mov.l   @r11,r0
-        tst     r0,r0                   ! nothing collected: nothing to pay or show
-        bt      3f
-        mov.l   r0,@(12,r11)            ! the banner shows this total
-        mov     #SHOW,r2
-        mov.l   r2,@(16,r11)
-        add     r0,r9                   ! pay out
-        mov     #64,r0
-        mov.l   r9,@(r0,r14)
-        mov     #0,r0
-        mov.l   r0,@r11
-3:      mov.l   r9,@(4,r11)
-
-        mova    coin_glyph,r0
-        mov     r0,r4
-        mov     r10,r5
-        mov.w   coin_y,r6
-        mov     #0,r7
-        mov     #2,r0
-        mov.l   r0,@-r15                ! priority
-        mov.l   h_sprite,r1
+        mov.l   r0,@(8,r11)
+2:      mov.l   a_pay,r1
         jsr     @r1
         nop
-        add     #4,r15
+        mov.l   r9,@(4,r11)
 
         mov.l   @r11,r4
         mov     r10,r5
         add     #COIN_NUM,r5
         mov.w   coin_y,r6
-        bsr     num
-        mov     #DIGIT_W,r3
+        mov     #DIGIT_W,r3             ! 1P grows rightwards, 2P stays against the edge
+        mov.l   h_p1,r2
+        cmp/eq  r2,r14
+        bt      6f
+        mov     #0,r3
+6:      mov.l   a_num,r1
+        jsr     @r1
+        nop
 
         mov.l   @(16,r11),r0            ! banner frames left
         tst     r0,r0
@@ -579,6 +567,7 @@ coin_hud:
         add     #-1,r0
         mov.l   r0,@(16,r11)
         mov.l   @(12,r11),r4
+        mov.l   @(20,r11),r5
         mov.l   a_banner,r1
         jsr     @r1
         nop
@@ -586,6 +575,275 @@ coin_hud:
         rts
         nop
 
+! The boss is dead (flag 1): pay the coins into the score and start the banner.
+! A Technical Bonus (flag 2, the core was hit) pays double.  r9 = score, r11 = state.
+pay:
+        mov.l   @(8,r11),r0
+        tst     #1,r0
+        bt      9f
+        shlr    r0
+        and     #1,r0                   ! 1 for a Technical Bonus
+        mov.l   r0,@(20,r11)
+        mov.l   @r11,r2                 ! coins
+        tst     r2,r2
+        bt      8f
+        mov.l   r2,@(12,r11)            ! the banner shows the plain total
+        mov     #SHOW,r1
+        mov.l   r1,@(16,r11)
+        tst     r0,r0
+        bt      7f
+        shll    r2
+7:      add     r2,r9
+        mov     #64,r0
+        mov.l   r9,@(r0,r14)
+        mov     #0,r0
+        mov.l   r0,@r11
+8:      mov     #0,r0
+        mov.l   r0,@(8,r11)
+9:      rts
+        nop
+
+coin_y:     .word SCORE_Y - COIN_DROP
+        .align 2
+h_coins:    .long COINS
+h_p1:       .long 0x06070EF4
+a_banner:   .long banner
+a_pay:      .long pay
+a_num:      .long num
+
+! ---------------------------------------------------------------------------
+! Everything below lives in gaps of the ROM that the game never reads.
+
+! A coin was picked up: r12 = its value (silver 100, gold 200), r14 = player.
+! The game reaches this through a 16-bit literal, so the stub at 0x360 jumps here.
+! It replaces the game's call to play the pickup sound (r9), and then makes it.
+        .section .low,"ax"
+coin_stub:
+        mov.l   g_real,r3
+        jmp     @r3
+        nop
+        .align 2
+g_real:     .long coin_get
+! Draws glyph r0 of the Gothic font ('A' = 0x41 is tile 0x9170) at x = r10,
+! y = r11, then moves x on by 11.
+put:
+        sts.l   pr,@-r15
+        mov.w   p_base,r1
+        add     r1,r0
+        extu.w  r0,r0
+        add     #-12,r15                ! build a sprite record on the stack
+        mov.l   r0,@(8,r15)
+        mov.l   p_rec0,r1
+        mov.l   r1,@r15
+        mov.l   p_rec1,r1
+        mov.l   r1,@(4,r15)
+        mov     r15,r4
+        mov     r10,r5
+        mov     r11,r6
+        mov     #0,r7
+        mov     #2,r0
+        mov.l   r0,@-r15                ! priority
+        mov.l   p_sprite,r1
+        jsr     @r1
+        nop
+        add     #16,r15
+        lds.l   @r15+,pr
+        rts
+        add     #11,r10
+
+! Draws the string at r9 from x = r10, y = r11 (spaces only move x on).
+text:
+        sts.l   pr,@-r15
+1:      mov.b   @r9+,r0
+        tst     r0,r0
+        bt      3f
+        cmp/eq  #32,r0
+        bt      2f
+        mov.l   t_put,r1
+        jsr     @r1
+        nop
+        bra     1b
+        nop
+2:      bra     1b
+        add     #11,r10
+3:      lds.l   @r15+,pr
+        rts
+        nop
+        .align 2
+t_put:      .long put
+! The game just gave a player the Technical Bonus (30000 for hitting the boss
+! core).  This replaces three instructions of that routine (mov #64,r0 /
+! mov.l @(r0,r14),r2 / cmp/gt r6,r2); r5 = player, r14 = player.  The boss is
+! destroyed, so both players' coins are paid now and this player's pay double.
+techb:
+        mov.l   k_state2,r1
+        mov.l   @r1,r0
+        or      #1,r0
+        mov.l   r0,@r1
+        mov.l   @(24,r1),r0
+        or      #1,r0
+        mov.l   r0,@(24,r1)
+        tst     r5,r5
+        bt      1f
+        add     #24,r1
+1:      mov.l   @r1,r0
+        or      #2,r0
+        mov.l   r0,@r1
+        mov     #64,r0
+        mov.l   @(r0,r14),r2
+        rts
+        cmp/gt  r6,r2
+        .align 2
+k_state2:   .long COINS + 8
+
+p_base:     .word 0x9170 - 'A'
+        .align 2
+p_rec0:     .long 0x00000400
+p_rec1:     .long 0x10000000
+p_sprite:   .long 0x0600FE22
+
+        .section .ext,"ax"
+! The banner when a boss dies: "BONUS" and the coin total in the middle of the
+! screen.  After a Technical Bonus the game shows its own banner, so this is just
+! the total and "X2" under it.
+! r4 = total, r5 = 1 for a Technical Bonus, r14 = player (2P sits 48 pixels lower).
+banner:
+        sts.l   pr,@-r15
+        mov.l   r5,@-r15
+        mov.l   b_p1,r2
+        mov     r14,r0
+        sub     r2,r0
+        shlr2   r0
+        shlr2   r0                      ! 0 for 1P, 48 for 2P
+        mov.l   r0,@-r15
+        mov.l   r4,@-r15                ! stack: total, y offset, kind
+        mov.w   b_ty,r11
+        tst     r5,r5
+        bf      1f
+        mov.w   b_y,r11
+        sub     r0,r11                  ! r11 = y of "BONUS"
+        mov.l   a_str,r9
+        mov     #B_X,r10
+        mov.l   a_text,r1
+        jsr     @r1
+        nop
+        mov.w   b_ny,r11
+1:      mov.l   @(4,r15),r0
+        sub     r0,r11                  ! r11 = y of the number line
+        mov.l   @r15,r2                 ! the total
+        mov.l   @(8,r15),r10
+        add     r10,r10                 ! r10 = 2 extra glyphs for "X2"
+        mov.l   b_div,r1
+        mov     #0,r9                   ! r9 = digits; pushed last one first
+2:      dmulu.l r1,r2
+        sts     mach,r3
+        shlr2   r3
+        shlr    r3                      ! r3 = r2 / 10
+        mov     r3,r0
+        shll2   r0
+        add     r3,r0
+        shll    r0
+        sub     r0,r2                   ! r2 = last digit
+        mov.l   r2,@-r15
+        add     #1,r9
+        mov     r3,r2
+        tst     r2,r2
+        bf      2b
+        mov     r9,r0
+        add     r10,r0                  ! glyphs on the line
+        mov     #11,r1
+        mul.l   r1,r0
+        sts     macl,r0
+        shlr    r0
+        mov     #112,r10
+        sub     r0,r10                  ! centred on the screen
+3:      mov.l   @r15+,r0
+        add     #91,r0                  ! the digits follow Z in the font
+        mov.l   a_put,r1
+        jsr     @r1
+        nop
+        dt      r9
+        bf      3b
+        mov.l   @(8,r15),r0
+        tst     r0,r0
+        bt      4f
+        mov.l   a_x2,r9
+        mov.l   a_text,r1
+        jsr     @r1
+        nop
+4:      add     #12,r15
+        lds.l   @r15+,pr
+        rts
+        nop
+b_y:        .word B_Y
+b_ny:       .word B_NUM_Y
+b_ty:       .word B_TECH_Y
+        .align 2
+b_p1:       .long 0x06070EF4
+b_div:      .long 0xCCCCCCCD            ! n * this >> 35 is n / 10
+a_str:      .long str_bonus
+a_x2:       .long str_x2
+a_text:     .long text
+a_put:      .long put
+
+
+! Called for every kill: r4 = enemy.  Keeps r4 and r5.
+! A boss's last form sets flag 1 for both players: pay the coins now.
+bossk:
+        mov     #0x58,r0
+        mov.l   @(r0,r4),r2             ! its data record
+        mov.l   k_tab,r1
+        mov     #7,r3
+1:      mov.l   @r1+,r0
+        cmp/eq  r0,r2
+        bt      2f
+        dt      r3
+        bf      1b
+        rts
+        nop
+2:      mov.l   k_state,r1
+        mov.l   @r1,r0
+        or      #1,r0
+        mov.l   r0,@r1
+        mov.l   @(24,r1),r0
+        or      #1,r0
+        rts
+        mov.l   r0,@(24,r1)
+        .align 2
+k_state:    .long COINS + 8
+k_tab:      .long boss_tab
+
+
+        .section .tab,"ax"
+boss_tab:                               ! data records of the 7 bosses' last forms
+        .long 0x000A8500, 0x000ADCCC, 0x000B78B0, 0x000BD16C
+        .long 0x000BDEF8, 0x000C5E18, 0x000CC44C
+
+        .section .str,"ax"
+coin_get:
+        mov.l   g_coins,r3
+        mov.l   g_p1,r2
+        cmp/eq  r2,r14
+        bt      1f
+        add     #24,r3
+1:      mov.l   @r3,r2
+        add     r12,r2
+        mov.l   r2,@r3
+        mov     #100,r2
+        cmp/eq  r2,r12
+        bf/s    2f
+        mov     #64,r4                  ! gold sound
+        mov     #65,r4                  ! silver sound
+2:      jmp     @r9
+        nop
+        .align 2
+g_coins:    .long COINS
+g_p1:       .long 0x06070EF4
+
+str_bonus:  .asciz "BONUS"
+str_x2:     .asciz "X]"                 ! ']' is the Gothic 2
+
+        .section .pre,"ax"
 ! Draws the number in r4 at y = r6.  The game's drawer wants the X of the number's
 ! last digit: r5 for a 1-digit number, moving r3 per extra digit.
 num:
@@ -601,106 +859,5 @@ num:
         jmp     @r1
         mov     #0,r7
 
-! A coin was picked up: r12 = its value (silver 100, gold 200), r14 = player.
-! Replaces the game's call to play the pickup sound (r9), then does it.
-coin_get:
-        mov.l   h_coins,r3
-        mov.l   h_p1,r2
-        cmp/eq  r2,r14
-        bt      1f
-        add     #20,r3
-1:      mov.l   @r3,r2
-        add     r12,r2
-        mov.l   r2,@r3
-        mov     #100,r2
-        cmp/eq  r2,r12
-        bf/s    2f
-        mov     #64,r4                  ! gold sound
-        mov     #65,r4                  ! silver sound
-2:      jmp     @r9
-        nop
-
-coin_y:     .word SCORE_Y - COIN_DROP
         .align 2
-coin_glyph: .word 0x0000, 0x0400, 0x1000, 0x0000, 0x0000, 0x914B   ! a gold coin
-h_coins:    .long COINS
-h_p1:       .long 0x06070EF4
-h_stage:    .long 0x060669C2
-h_sprite:   .long 0x0600FE22
 h_number:   .long 0x0600F91E
-a_banner:   .long banner
-
-! ---------------------------------------------------------------------------
-! A coin was picked up (see coin_get).  The game reaches it through a 16-bit
-! literal, so this stub at 0x360 just jumps to the real routine.
-        .section .low,"ax"
-coin_stub:
-        mov.l   g_real,r3
-        jmp     @r3
-        nop
-        .align 2
-g_real:     .long coin_get
-
-! "BONUS" and the boss's coin total in the middle of the screen.
-! r4 = total, r14 = player (2P's banner sits 48 pixels lower).
-banner:
-        sts.l   pr,@-r15
-        mov.l   b_p1,r2
-        mov     r14,r0
-        sub     r2,r0
-        shlr2   r0
-        shlr2   r0                      ! 0 for 1P, 48 for 2P
-        mov.l   r0,@-r15
-        mov     r4,r11
-        mova    b_text,r0
-        mov     r0,r9
-        mov     #B_X,r10
-1:      mov.b   @r9+,r0
-        tst     r0,r0
-        bt      2f
-        mov.w   b_base,r1
-        add     r1,r0
-        extu.w  r0,r0
-        add     #-12,r15                ! build a sprite record on the stack
-        mov.l   r0,@(8,r15)
-        mov.l   b_rec0,r1
-        mov.l   r1,@r15
-        mov.l   b_rec1,r1
-        mov.l   r1,@(4,r15)
-        mov.l   @(12,r15),r0
-        mov.w   b_y,r6
-        sub     r0,r6
-        mov     r15,r4
-        mov     r10,r5
-        mov     #0,r7
-        mov     #2,r0
-        mov.l   r0,@-r15                ! priority
-        mov.l   b_sprite,r1
-        jsr     @r1
-        nop
-        add     #16,r15
-        bra     1b
-        add     #11,r10
-2:      mov.l   @r15+,r0
-        mov     r11,r4
-        mov     #117,r5                 ! a 1-digit number is centred here;
-        mov     #4,r3                   ! each extra digit shifts it 4 pixels
-        mov.w   b_ny,r6
-        sub     r0,r6
-        mov.l   b_num,r1
-        jsr     @r1
-        nop
-        lds.l   @r15+,pr
-        rts
-        nop
-b_y:        .word B_Y
-b_ny:       .word B_NUM_Y
-b_base:     .word 0x9170 - 'A'          ! the Gothic font's A is tile 0x9170
-        .align 2
-b_text:     .asciz "BONUS"
-        .align 2
-b_rec0:     .long 0x00000400
-b_rec1:     .long 0x10000000
-b_sprite:   .long 0x0600FE22
-b_num:      .long num
-b_p1:       .long 0x06070EF4

@@ -16,7 +16,7 @@ While the dragon is launched, your secondary shots keep firing, and enemy bullet
 
 Coins near you are pulled in. Kill enemies less than 1 second apart to build a score multiplier with no upper limit.
 
-Coins you collect also fill a coin counter under your lives (silver 100, gold 200). Beat the boss and the total is added to your score and shown in the middle of the screen under "BONUS" for 2 seconds, then the counter starts again.
+Coins you collect also fill a coin counter under your lives (silver 100, gold 200). When the boss dies the total is added to your score and shown in the middle of the screen under "BONUS" for 2 seconds, then the counter starts again. If you hit the boss core for the Technical Bonus, the payout is doubled at that moment and the total is shown with X2 under the game's own Technical Bonus banner.
 
 When an enemy dies, nearby bullets turn into gold coins and set off a chain reaction through any bullets close to them.
 
@@ -35,7 +35,7 @@ I did all the testing and planning.
 - Bullet cancels: when an enemy dies, bullets within 30 pixels turn into gold coins, chaining to any bullet within 24 pixels of a cancelled one
 - Every shot that hits an enemy scores 1 point, times your multiplier
 - You are invincible while your bomb is active
-- Coin counter: silver coins add 100 and gold coins add 200; the total is added to your score after each boss and shown under a BONUS banner
+- Coin counter: silver coins add 100 and gold coins add 200; the total is added to your score when each boss dies and shown under a BONUS banner (paid double, shown with X2, if you hit the core for the Technical Bonus)
 - Secondary shots keep firing while the dragon is launched, for all four characters
 - Coins within about 80 pixels are pulled in and collected
 - Score multiplier with no cap: each kill within 1 second of the last raises it; it is shown under the coin counter
