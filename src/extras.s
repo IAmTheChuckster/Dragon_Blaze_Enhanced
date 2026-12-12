@@ -3,7 +3,7 @@
 
         .equ RANGE,     80              ! pull radius in pixels around the rider
         .equ PULL,      9               ! pixels per frame
-        .equ MAXMULT,   64
+        .equ MAXMULT,   0x7FFF          ! 32767: no practical limit
         .equ WINDOW,    60              ! frames to get the next kill (1 s)
         .equ XOFF,      -92             ! multiplier position from the score's
         .equ SCORE_Y,   0x12e           ! HUD y of the score (counts up from the bottom)
@@ -12,7 +12,12 @@
         .equ COIN_X2,   158             ! 2P coin counter
         .equ COIN_NUM,  24              ! right edge of a 1-digit number
         .equ DIGIT_W,   8
-        .equ COINS,     0x060FFE40      ! per player: u32 coins, last score, stage
+        .equ SHOW,      120             ! frames the BONUS banner stays up (2 s)
+        .equ B_X,       85              ! "BONUS" left edge: 5 letters, 11 apart,
+        .equ B_Y,       190             !   centred on the 224-pixel screen
+        .equ B_NUM_Y,   168
+        .equ COINS,     0x060FFE40      ! per player (20 bytes): coins, last score, stage,
+                                        !   banner amount, banner frames left
         .equ P2_RIGHT,  218             ! right edge of the 2P multiplier
         .equ ADVANCE,   12              ! glyph spacing
         .equ KILL_R,    30              ! bullets this close to a dying enemy cancel
@@ -162,7 +167,8 @@ on_kill:
         tst     r0,r0
         bt      first
         mov.w   @r2,r0
-        cmp/eq  #MAXMULT,r0
+        mov.w   max_mult,r1
+        cmp/eq  r1,r0
         bt      keep
         add     #1,r0
         bra     keep
@@ -233,35 +239,39 @@ hud:
         mov     #2,r0
         cmp/ge  r0,r9
         bf      hud_done
+        mov     #0,r10                  ! split it into digits, last digit first,
+        mov     r9,r2                   ! onto the stack; r10 counts them
+2:      mov     #0,r3
+3:      mov     #10,r0
+        cmp/ge  r0,r2
+        bf      4f
+        add     #-10,r2
+        bra     3b
+        add     #1,r3
+4:      mov.l   r2,@-r15
+        add     #1,r10
+        mov     r3,r2
+        tst     r3,r3
+        bf      2b
         mov.l   p1,r2
         cmp/eq  r2,r14
         bf      8f
         bra     9f
         add     #XOFF,r8                ! 1P: r8 = glyph X, under the lives
-8:      mov.w   p2_x1,r8                ! 2P: mirrored, against the right edge
-        mov     #10,r0
-        cmp/ge  r0,r9
-        bf      9f
-        add     #-ADVANCE,r8            ! two digits start further left
+8:      mov.w   p2_right,r8             ! 2P: mirrored, against the right edge
+        mov     r10,r3
+        add     #1,r3                   ! the glyph and each digit take a slot
+7:      add     #-ADVANCE,r8
+        dt      r3
+        bf      7b
 9:
-
         mova    times_glyph,r0
         bsr     glyph
         mov     r0,r4
-
-        mov     #0,r10                  ! r10 = tens
-2:      mov     #10,r0
-        cmp/ge  r0,r9
-        bf      3f
-        add     #-10,r9
-        bra     2b
-        add     #1,r10
-3:      tst     r10,r10
-        bt      4f
-        bsr     digit
-        mov     r10,r4
-4:      bsr     digit
-        mov     r9,r4
+5:      bsr     digit
+        mov.l   @r15+,r4
+        dt      r10
+        bf      5b
 
 hud_done:
 finish:
@@ -297,10 +307,11 @@ glyph:
         add     #ADVANCE,r8
 
 score_y:  .word SCORE_Y
-p2_x1:    .word P2_RIGHT - 2 * ADVANCE
+p2_right: .word P2_RIGHT
 range2:   .word RANGE * RANGE
 kill_r2:  .word KILL_R * KILL_R
 mult_y:   .word SCORE_Y - DROP
+max_mult: .word MAXMULT
 
         .align 2
 times_glyph:                            ! the font's multiply sign, tile 0x90ad
@@ -513,7 +524,7 @@ coin_hud:
         mov.l   h_p1,r2
         cmp/eq  r2,r14
         bt      1f
-        add     #12,r11
+        add     #20,r11
         mov     #0,r10
         add     #75,r10
         add     #COIN_X2 - 75,r10
@@ -531,6 +542,11 @@ coin_hud:
         bt      3f
         mov.l   r2,@(8,r11)
         mov.l   @r11,r0
+        tst     r0,r0                   ! nothing collected: nothing to pay or show
+        bt      3f
+        mov.l   r0,@(12,r11)            ! the banner shows this total
+        mov     #SHOW,r2
+        mov.l   r2,@(16,r11)
         add     r0,r9                   ! pay out
         mov     #64,r0
         mov.l   r9,@(r0,r14)
@@ -551,44 +567,48 @@ coin_hud:
         add     #4,r15
 
         mov.l   @r11,r4
-        mov     r10,r5                  ! the game draws numbers up to a right edge:
-        add     #COIN_NUM,r5            ! move it along one digit width per digit
-        mov     #10,r1
-        mov     #10,r2
-5:      cmp/hs  r1,r4
-        bf      6f
-        add     #DIGIT_W,r5
-        mul.l   r2,r1
-        bra     5b
-        sts     macl,r1
-6:
+        mov     r10,r5
+        add     #COIN_NUM,r5
         mov.w   coin_y,r6
-        mov.l   h_number,r1
+        bsr     num
+        mov     #DIGIT_W,r3
+
+        mov.l   @(16,r11),r0            ! banner frames left
+        tst     r0,r0
+        bt      7f
+        add     #-1,r0
+        mov.l   r0,@(16,r11)
+        mov.l   @(12,r11),r4
+        mov.l   a_banner,r1
         jsr     @r1
-        mov     #0,r7
-        lds.l   @r15+,pr
+        nop
+7:      lds.l   @r15+,pr
         rts
         nop
 
-coin_y:     .word SCORE_Y - COIN_DROP
-        .align 2
-coin_glyph: .word 0x0000, 0x0400, 0x1000, 0x0000, 0x0000, 0x914B   ! a gold coin
-h_coins:    .long COINS
-h_p1:       .long 0x06070EF4
-h_stage:    .long 0x060669C2
-h_sprite:   .long 0x0600FE22
-h_number:   .long 0x0600F91E
+! Draws the number in r4 at y = r6.  The game's drawer wants the X of the number's
+! last digit: r5 for a 1-digit number, moving r3 per extra digit.
+num:
+        mov     #10,r1
+        mov     #10,r2
+1:      cmp/hs  r1,r4
+        bf      2f
+        add     r3,r5
+        mul.l   r2,r1
+        bra     1b
+        sts     macl,r1
+2:      mov.l   h_number,r1
+        jmp     @r1
+        mov     #0,r7
 
-! ---------------------------------------------------------------------------
 ! A coin was picked up: r12 = its value (silver 100, gold 200), r14 = player.
 ! Replaces the game's call to play the pickup sound (r9), then does it.
-        .section .low,"ax"
 coin_get:
-        mov.l   g_coins,r3
-        mov.l   g_p1,r2
+        mov.l   h_coins,r3
+        mov.l   h_p1,r2
         cmp/eq  r2,r14
         bt      1f
-        add     #12,r3
+        add     #20,r3
 1:      mov.l   @r3,r2
         add     r12,r2
         mov.l   r2,@r3
@@ -599,6 +619,88 @@ coin_get:
         mov     #65,r4                  ! silver sound
 2:      jmp     @r9
         nop
+
+coin_y:     .word SCORE_Y - COIN_DROP
         .align 2
-g_coins:    .long COINS
-g_p1:       .long 0x06070EF4
+coin_glyph: .word 0x0000, 0x0400, 0x1000, 0x0000, 0x0000, 0x914B   ! a gold coin
+h_coins:    .long COINS
+h_p1:       .long 0x06070EF4
+h_stage:    .long 0x060669C2
+h_sprite:   .long 0x0600FE22
+h_number:   .long 0x0600F91E
+a_banner:   .long banner
+
+! ---------------------------------------------------------------------------
+! A coin was picked up (see coin_get).  The game reaches it through a 16-bit
+! literal, so this stub at 0x360 just jumps to the real routine.
+        .section .low,"ax"
+coin_stub:
+        mov.l   g_real,r3
+        jmp     @r3
+        nop
+        .align 2
+g_real:     .long coin_get
+
+! "BONUS" and the boss's coin total in the middle of the screen.
+! r4 = total, r14 = player (2P's banner sits 48 pixels lower).
+banner:
+        sts.l   pr,@-r15
+        mov.l   b_p1,r2
+        mov     r14,r0
+        sub     r2,r0
+        shlr2   r0
+        shlr2   r0                      ! 0 for 1P, 48 for 2P
+        mov.l   r0,@-r15
+        mov     r4,r11
+        mova    b_text,r0
+        mov     r0,r9
+        mov     #B_X,r10
+1:      mov.b   @r9+,r0
+        tst     r0,r0
+        bt      2f
+        mov.w   b_base,r1
+        add     r1,r0
+        extu.w  r0,r0
+        add     #-12,r15                ! build a sprite record on the stack
+        mov.l   r0,@(8,r15)
+        mov.l   b_rec0,r1
+        mov.l   r1,@r15
+        mov.l   b_rec1,r1
+        mov.l   r1,@(4,r15)
+        mov.l   @(12,r15),r0
+        mov.w   b_y,r6
+        sub     r0,r6
+        mov     r15,r4
+        mov     r10,r5
+        mov     #0,r7
+        mov     #2,r0
+        mov.l   r0,@-r15                ! priority
+        mov.l   b_sprite,r1
+        jsr     @r1
+        nop
+        add     #16,r15
+        bra     1b
+        add     #11,r10
+2:      mov.l   @r15+,r0
+        mov     r11,r4
+        mov     #117,r5                 ! a 1-digit number is centred here;
+        mov     #4,r3                   ! each extra digit shifts it 4 pixels
+        mov.w   b_ny,r6
+        sub     r0,r6
+        mov.l   b_num,r1
+        jsr     @r1
+        nop
+        lds.l   @r15+,pr
+        rts
+        nop
+b_y:        .word B_Y
+b_ny:       .word B_NUM_Y
+b_base:     .word 0x9170 - 'A'          ! the Gothic font's A is tile 0x9170
+        .align 2
+b_text:     .asciz "BONUS"
+        .align 2
+b_rec0:     .long 0x00000400
+b_rec1:     .long 0x10000000
+b_sprite:   .long 0x0600FE22
+b_num:      .long num
+b_p1:       .long 0x06070EF4

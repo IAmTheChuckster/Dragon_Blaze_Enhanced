@@ -14,9 +14,9 @@ This repository holds only source, tools and notes. **No ROM data is included**;
 
 While the dragon is launched, your secondary shots keep firing, and enemy bullets passing through the dragon move at half speed.
 
-Coins near you are pulled in. Kill enemies less than 1 second apart to build a score multiplier up to x64.
+Coins near you are pulled in. Kill enemies less than 1 second apart to build a score multiplier with no upper limit.
 
-Coins you collect also fill a coin counter under your lives (silver 100, gold 200). Beat the boss and the total is added to your score, then the counter starts again.
+Coins you collect also fill a coin counter under your lives (silver 100, gold 200). Beat the boss and the total is added to your score and shown in the middle of the screen under "BONUS" for 2 seconds, then the counter starts again.
 
 When an enemy dies, nearby bullets turn into gold coins and set off a chain reaction through any bullets close to them.
 
@@ -35,10 +35,10 @@ I did all the testing and planning.
 - Bullet cancels: when an enemy dies, bullets within 30 pixels turn into gold coins, chaining to any bullet within 24 pixels of a cancelled one
 - Every shot that hits an enemy scores 1 point, times your multiplier
 - You are invincible while your bomb is active
-- Coin counter: silver coins add 100 and gold coins add 200; the total is added to your score after each boss
+- Coin counter: silver coins add 100 and gold coins add 200; the total is added to your score after each boss and shown under a BONUS banner
 - Secondary shots keep firing while the dragon is launched, for all four characters
 - Coins within about 80 pixels are pulled in and collected
-- Score multiplier up to x64: each kill within 1 second of the last raises it; it is shown under the coin counter
+- Score multiplier with no cap: each kill within 1 second of the last raises it; it is shown under the coin counter
 - Button 4 autofires the shot, for both players
 - Web patcher and `patch.py` turn `dragnblz.zip` into `dragnblzenh.zip`
 

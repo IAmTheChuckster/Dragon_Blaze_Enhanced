@@ -2,7 +2,7 @@
 
 Everything needed to rebuild this project, understand why it is built this way, and keep it updated. Add to this file whenever a patch, tool or finding changes (see [Keeping these notes updated](#keeping-these-notes-updated)).
 
-## Current State (Build 17)
+## Current State (Build 19)
 
 `dragnblz.zip` → `dragnblzenh.zip`. The patched ROMs are renamed `2prog_h.u21` → `enhanced.u21` and `1prog_l.u22` → `enhanced.u22` (rename them back to test in MAME). Button 4 autofires the shot; button 1 held takes priority.
 
@@ -42,6 +42,8 @@ Source: `[repo]\src\dragon_steer.py`, at ROM `0x248`, wrapping the movement call
 - Build 13: the 2P multiplier is mirrored to the right edge (`P2_RIGHT` in extras.s).
 - Build 14, countdown: the core opens a fixed time after the boss's final-phase object appears. Records / frames: `0xA8500` 676, `0xADCCC` 613, `0xB78B0` 866, `0xBD16C` 763, `0xBDEF8` 2047. Boss 6's core (`0xC571C`) spawns with the final phase and waits for a signal that never came without damage, so it has no countdown. State at `0x060FFE30`. Code is split: `.text` at `0x32520` (now full), `.low` at `0x360`, `.tab` at `0xE8`.
 - Build 15, bomb invincibility: the player hit routine (`0x060178FA`) ignores hits while player `+0x80` > 0, `+0x82` == 2 or `+0x8C` != 0. Its `+0x8C` test now calls ROM `0x1E8`, which also rejects while u16 `+0xC0` & 3 (bomb active). Note SH-2: no PC-relative load in a delay slot.
+- Build 19, BONUS banner: the payout in `coin_hud` also stores the total (+12) and SHOW=120 frames (+16) in the 20-byte per-player coin state, and each frame while it runs calls `banner` (ROM `.low`), which draws "BONUS" in the Gothic font (tile 0x9170 = A, built on the stack, x from 85, 11 apart, y 190) and the number below it with `num` (centred: r5 = 117, 4 pixels less per extra digit); 2P sits 48 lower. `coin_get` moved into the main section, leaving a stub at 0x360. Sprite records cannot be scaled: rec word 1 (`0x0400`) is the height, bit 24 of the second long makes a sprite 2 tiles wide, bit 31 flips it; nothing zooms.
+- Build 18: the multiplier cap is gone (`MAXMULT` 0x7FFF, the u16 at `0x060FFE10`); the HUD splits the number into digits on the stack so it grows leftwards (1P) / starts further left (2P) as it gets longer.
 - Build 17, coin counter (replaces the Build 10/14 BONUS READY and countdown code, removed for space): coin pickup at `0x060187A0` (r12 = 100 silver / 200 gold) calls ROM `0x360` via the literal at `0x060187FE`. State per player at `0x060FFE40` (+12 for 2P): coins, last score, stage. Paid into the score when the stage byte `0x060669C2` changes; cleared if the score drops.
 - Build 16, tick points: enemy damage is applied at `0x06017C6E` (enemy `+0x54` HP, `+0x65` shot owner, r13 = player); routine at ROM `0xE8` (literal at `0x1F8`) adds max(1, multiplier) to the score. To make room, boss cores are now recognised by their stat record scoring 30000 (only those six), and the countdown tables moved into `.text`.
 - Multiplier state: `0x060FFE10` (P1), `0x060FFE14` (P2): u16 multiplier, u16 frames left.
