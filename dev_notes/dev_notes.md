@@ -2,7 +2,9 @@
 
 Everything needed to rebuild this project, understand why it is built this way, and keep it updated. Add to this file whenever a patch, tool or finding changes (see [Keeping these notes updated](#keeping-these-notes-updated)).
 
-## Current State (Build 24)
+## Current State (Build 25)
+
+- **Build 25:** fixed a freeze on the score ranking / name entry screen. The coin number drawer sat in the zeros at 0x324FC, which are the tail of a pointer table the game reads there (0x324C8-0x32507). It is now part of the main block, which was shrunk with `bsr` calls. Leave 0x324FC-0x3251F zero. Test with `work/name.lua` (game over with a high score) whenever a new ROM gap is used.
 
 `dragnblz.zip` → `dragnblzenh.zip`. The patched ROMs are renamed `2prog_h.u21` → `enhanced.u21` and `1prog_l.u22` → `enhanced.u22` (rename them back to test in MAME). Button 4 autofires the shot; button 1 held takes priority.
 

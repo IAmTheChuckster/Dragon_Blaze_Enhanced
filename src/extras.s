@@ -36,11 +36,9 @@
 per_frame:
         mov.l   r4,@-r15
         sts.l   pr,@-r15
-        mov.l   a_cascade,r1
-        jsr     @r1
+        bsr     cascade
         nop
-        mov.l   a_extend,r1
-        jsr     @r1
+        bsr     extend
         mov.l   @(4,r15),r4             ! the player (cascade changes r4)
         lds.l   @r15+,pr
         mov.l   @r15,r4
@@ -195,8 +193,7 @@ keep:   mov.w   r0,@r2
         mov     r5,r4
         mov     r6,r5
         mov.w   kill_r2,r6
-        mov.l   a_push,r0
-        jsr     @r0
+        bsr     push
         nop
         mov.l   @r15+,r6
         mov.l   @r15+,r5
@@ -228,8 +225,7 @@ hud:
         jsr     @r1
         mov     #0,r7
 
-        mov.l   a_coin_hud,r1
-        jsr     @r1
+        bsr     coin_hud
         nop
 
         mov.l   state,r1
@@ -308,6 +304,21 @@ glyph:
         rts
         add     #ADVANCE,r8
 
+! Draws the number in r4 at y = r6.  The game's drawer wants the X of the number's
+! last digit: r5 for a 1-digit number, moving r3 per extra digit.
+num:
+        mov     #10,r1
+        mov     #10,r2
+1:      cmp/hs  r1,r4
+        bf      2f
+        add     r3,r5
+        mul.l   r2,r1
+        bra     1b
+        sts     macl,r1
+2:      mov.l   draw_score,r1
+        jmp     @r1
+        mov     #0,r7
+
 score_y:  .word SCORE_Y
 p2_right: .word P2_RIGHT
 range2:   .word RANGE * RANGE
@@ -330,10 +341,6 @@ list:     .long 0x06082644
 items:    .long 0x06071558
 replaced: .long 0x06011964
 resume:   .long 0x06009382
-a_cascade: .long cascade
-a_push:    .long push
-a_extend:  .long extend
-a_coin_hud: .long coin_hud
 a_bossk:   .long bossk
 
 ! ---------------------------------------------------------------------------
@@ -550,8 +557,7 @@ coin_hud:
         mov     #0,r0
         mov.l   r0,@r11
         mov.l   r0,@(8,r11)
-2:      mov.l   a_pay,r1
-        jsr     @r1
+2:      bsr     pay
         nop
         mov.l   r9,@(4,r11)
 
@@ -564,8 +570,7 @@ coin_hud:
         cmp/eq  r2,r14
         bt      6f
         mov     #0,r3
-6:      mov.l   a_num,r1
-        jsr     @r1
+6:      bsr     num
         nop
 
         mov.l   @(16,r11),r0            ! banner frames left
@@ -615,8 +620,6 @@ coin_y:     .word SCORE_Y - COIN_DROP
 h_coins:    .long COINS
 h_p1:       .long 0x06070EF4
 a_banner:   .long banner
-a_pay:      .long pay
-a_num:      .long num
 
 ! ---------------------------------------------------------------------------
 ! Everything below lives in gaps of the ROM that the game never reads.
@@ -845,7 +848,7 @@ k_tab:      .long boss_tab
 boss_tab:                               ! data records of the 7 bosses' last forms
         .long 0x000A8500, 0x000ADCCC, 0x000B78B0, 0x000BD16C
         .long 0x000BDEF8, 0x000C5E18, 0x000CC44C
-str_build:  .asciz "2026-12-16 BUILD 24"      ! change with each build
+str_build:  .asciz "2026-12-16 BUILD 25"      ! change with each build
 
         .section .str,"ax"
 coin_get:
@@ -870,22 +873,3 @@ g_p1:       .long 0x06070EF4
 
 str_bonus:  .asciz "BONUS"
 str_x2:     .asciz "X]"                 ! ']' is the Gothic 2
-
-        .section .pre,"ax"
-! Draws the number in r4 at y = r6.  The game's drawer wants the X of the number's
-! last digit: r5 for a 1-digit number, moving r3 per extra digit.
-num:
-        mov     #10,r1
-        mov     #10,r2
-1:      cmp/hs  r1,r4
-        bf      2f
-        add     r3,r5
-        mul.l   r2,r1
-        bra     1b
-        sts     macl,r1
-2:      mov.l   h_number,r1
-        jmp     @r1
-        mov     #0,r7
-
-        .align 2
-h_number:   .long 0x0600F91E
