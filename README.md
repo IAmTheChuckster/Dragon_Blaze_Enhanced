@@ -31,7 +31,8 @@ I did all the testing and planning.
 - Hold button 3 to steer the dragon while the rider moves at half speed
 - Only a tap of button 3 calls the dragon back; holding it does not
 - Enemy bullets slow to half speed while passing through the launched dragon
-- Extra life every 500,000 points (up to 5 lives)
+- Extra life every 500,000 points (up to 5 lives), with the extra life chime
+- Build date and number on the start-up monitor screen
 - Bullet cancels: when an enemy dies, bullets within 30 pixels turn into gold coins, chaining to any bullet within 24 pixels of a cancelled one
 - Every shot that hits an enemy scores 1 point, times your multiplier
 - You are invincible while your bomb is active

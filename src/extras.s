@@ -141,9 +141,8 @@ coin:
         mov.l   r0,@(4,r10)
         mov.l   @(8,r10),r0
         add     r2,r0
-        mov.l   r0,@(8,r10)
         bra     next
-        nop
+        mov.l   r0,@(8,r10)
 done:
         mov.l   @r15+,r11
         mov.l   @r15+,r10
@@ -172,9 +171,8 @@ on_kill:
         cmp/eq  r1,r0
         mov.l   @r15+,r1
         bt      keep
-        add     #1,r0
         bra     keep
-        nop
+        add     #1,r0
 first:  mov     #1,r0
 keep:   mov.w   r0,@r2
         mul.l   r0,r3
@@ -202,10 +200,9 @@ keep:   mov.w   r0,@r2
         nop
         mov.l   @r15+,r6
         mov.l   @r15+,r5
-        mov.l   @r15+,r4
         mov.l   resume,r2
         jmp     @r2
-        nop
+        mov.l   @r15+,r4
 
 ! ---------------------------------------------------------------------------
 ! Replaces the HUD's call that draws a player's score: draws the score, then
@@ -432,10 +429,9 @@ bullet: cmp/pl  r11
         mov.w   @(4,r13),r0
         mov     r0,r4
         mov.w   @(8,r13),r0
-        mov     r0,r5
         mov.w   chain_r2,r6
         bsr     push
-        nop
+        mov     r0,r5
         mov     #0,r0
         mov.l   r0,@-r15
         mov.w   @(4,r13),r0
@@ -474,13 +470,21 @@ gold_coin:  .long 0x0009CFA0            ! item descriptor: gold coin (200)
 spawn_item: .long 0x06020988
 
 ! ---------------------------------------------------------------------------
-! An extra life every 500,000 points.  r4 = player.
+! An extra life every 500,000 points, with the chime.  r4 = player.  The game
+! has a score extend of its own which ignores the limit, so lives are also held
+! at MAXLIVES here: a fifth spare icon would be drawn on the 2P side.
 extend:
         mov     #60,r0
         mov.w   @(r0,r4),r1             ! r1 = lives
         cmp/pl  r1
         bf      4f                      ! not in the game
-        mov.l   e_state,r2              ! per player: score of the next life
+        mov     #MAXLIVES,r0
+        cmp/gt  r0,r1
+        bf      5f
+        mov     r0,r1
+        mov     #60,r0
+        mov.w   r1,@(r0,r4)
+5:      mov.l   e_state,r2              ! per player: score of the next life
         mov.l   e_p1,r3
         cmp/eq  r3,r4
         bt      1f
@@ -504,8 +508,10 @@ extend:
         bt      4f
         add     #1,r1
         mov     #60,r0
-        rts
         mov.w   r1,@(r0,r4)
+        mov.l   e_sound,r1
+        jmp     @r1                     ! play the chime
+        mov     #114,r4
 2:      mov     #0,r5                   ! start again from the current score
 3:      add     r6,r5
         cmp/hs  r5,r3
@@ -518,6 +524,7 @@ extend:
 e_state:    .long 0x060FFE28
 e_p1:       .long 0x06070EF4
 e_step:     .long 500000
+e_sound:    .long 0x0602A5B0
 
 ! ---------------------------------------------------------------------------
 ! Coin counter.  Called from hud: r14 = player, r8 = score X.
@@ -617,6 +624,26 @@ a_num:      .long num
 ! A coin was picked up: r12 = its value (silver 100, gold 200), r14 = player.
 ! The game reaches this through a 16-bit literal, so the stub at 0x360 jumps here.
 ! It replaces the game's call to play the pickup sound (r9), and then makes it.
+! ---------------------------------------------------------------------------
+! Build date and number on the start-up monitor screen (both languages).  It
+! takes the place of "mov.b @r3,r2 / extu.b r2,r2" in that screen's frame loop,
+! so it ends by doing them.  r14 = the game's text printer (string, x, y).
+        .align 2
+info:
+        sts.l   pr,@-r15
+        mov.l   i_str,r4
+        mov     #44,r5
+        jsr     @r14
+        mov     #112,r6
+        mov.l   i_flag,r1
+        mov.b   @r1,r2
+        lds.l   @r15+,pr
+        rts
+        extu.b  r2,r2
+        .align 2
+i_str:      .long str_build
+i_flag:     .long 0x06066788
+
         .section .low,"ax"
 coin_stub:
         mov.l   g_real,r3
@@ -818,6 +845,7 @@ k_tab:      .long boss_tab
 boss_tab:                               ! data records of the 7 bosses' last forms
         .long 0x000A8500, 0x000ADCCC, 0x000B78B0, 0x000BD16C
         .long 0x000BDEF8, 0x000C5E18, 0x000CC44C
+str_build:  .asciz "2026-12-16 BUILD 24"      ! change with each build
 
         .section .str,"ax"
 coin_get:
